@@ -51,7 +51,7 @@ export const injectionProbeCheck: WebCheck = {
         out.push(
           webFinding({
             rule: 'WEB-XSS-001',
-            kb: 'reflected-xss',
+            kb: 'xss-reflected',
             title: 'Potential reflected cross-site scripting',
             severity: 'high',
             confidence: 'medium',
@@ -81,7 +81,7 @@ export const injectionProbeCheck: WebCheck = {
           out.push(
             webFinding({
               rule: 'WEB-SQL-001',
-              kb: 'sql-error-disclosure',
+              kb: 'verbose-errors',
               title: 'Database error exposed after a quote probe',
               severity: 'medium',
               confidence: 'medium',
