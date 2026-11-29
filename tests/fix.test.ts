@@ -199,6 +199,19 @@ describe('kinga fix', () => {
     expect(await readFile(backup, 'utf8')).toBe('previous backup');
   });
 
+  it('does not follow a symlinked non-Git recovery backup during apply', async () => {
+    const source = path.join(dir, 'src', 'client.py');
+    const outside = path.join(os.tmpdir(), `kinga-backup-target-${process.pid}-${Date.now()}`);
+    const backup = `${source}.kinga-orig`;
+    await writeFile(outside, 'must remain unchanged');
+    await symlink(outside, backup);
+    const { ctx } = fakeContext(dir);
+    expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
+    expect(await readFile(outside, 'utf8')).toBe('must remain unchanged');
+    expect(await readFile(source, 'utf8')).toContain('verify=False');
+    await rm(outside, { force: true });
+  });
+
   it('does not follow a pre-existing temporary-file symlink during apply', async () => {
     const source = path.join(dir, 'src', 'client.py');
     const outside = path.join(os.tmpdir(), `kinga-outside-${process.pid}-${Date.now()}`);
