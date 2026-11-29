@@ -21,17 +21,17 @@ The repository's CI also runs Kinga against its own source and audits production
 | Authentication    | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary            |
 | TLS               | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry                                  | Appropriate separation                                                                                   |
 | Resource limits   | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded                                                                             | Good baseline; process output accounting is character-based rather than byte-based                       |
-| File writes       | `src/platform/safefs.ts` provides an anchored, atomic writer; scan, baseline, init, assurance exports and fix patch/recovery-backup writes use it                 | Stronger output handling; source-file replacement and non-Linux race behavior still need review          |
+| File writes       | `src/platform/safefs.ts` provides an anchored, atomic writer; scan, baseline, init, assurance exports and fix patch/recovery-backup writes use it                | Stronger output handling; source-file replacement and non-Linux race behavior still need review          |
 | Configuration     | JSON schema-like validation is performed for custom rules and paths                                                                                              | Custom regular expressions still need execution-safety controls                                          |
 | Dependencies      | CI runs `npm audit --omit=dev --audit-level=high`                                                                                                                | Point-in-time check only; development dependencies and transitive supply-chain risk need separate policy |
 | Self-scan         | CI runs `node dist/cli.js code . --fail-on high`                                                                                                                 | Useful regression gate, not an independent security assessment                                           |
 
 ## Findings and required follow-up
 
-### KNG-SEC-01 — Custom-rule regular-expression denial of service
+### KNG-SEC-01 â Custom-rule regular-expression denial of service
 
 **Severity:** Medium  
-**Location:** `src/core/config.ts` — `parseCustomRule`; `src/core/safe-regex.ts`
+**Location:** `src/core/config.ts` â `parseCustomRule`; `src/core/safe-regex.ts`
 
 Custom rule patterns are now compiled with `re2js` (a pure-JavaScript RE2 implementation) instead of the native backtracking engine. Both the finding pattern and optional file selector use the same safe compiler. Pattern length is capped at 256 characters; global/sticky/stateful flags are rejected. RE2's syntax intentionally rejects backreferences and look-ahead assertions rather than falling back to native `RegExp`. Matching is linear in input length, avoiding catastrophic backtracking. Source lines remain capped at 2,000 characters by the scanner.
 
@@ -39,7 +39,7 @@ Custom rule patterns are now compiled with `re2js` (a pure-JavaScript RE2 implem
 
 **Status:** Implemented and CI-verified.
 
-### KNG-SEC-02 — Output and baseline writes follow filesystem links
+### KNG-SEC-02 â Output and baseline writes follow filesystem links
 
 **Severity:** Medium  
 **Locations:** `src/commands/scan.ts`, `src/core/config.ts`, and output-writing assurance commands
@@ -52,7 +52,7 @@ Report, baseline, initialization and assurance export paths now use `writeFileAt
 
 **Status:** Partially mitigated; remaining gaps are open.
 
-### KNG-SEC-03 — DNS rebinding and private-address policy
+### KNG-SEC-03 â DNS rebinding and private-address policy
 
 **Severity:** Medium (depends on how targets are supplied)  
 **Location:** `src/scanners/web/http.ts`
@@ -63,7 +63,7 @@ Redirects are restricted to the original hostname, which prevents a straightforw
 
 **Status:** Open; assess against Kinga's intended local-network scanning use case.
 
-### KNG-SEC-04 — Child-process timeout and output accounting
+### KNG-SEC-04 â Child-process timeout and output accounting
 
 **Severity:** Low  
 **Location:** `src/platform/exec.ts`
