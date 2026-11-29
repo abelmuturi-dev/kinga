@@ -10,10 +10,10 @@ describe('authorised network reconnaissance', () => {
 
   it('accepts only a fully-qualified DNS name, not a URL or IP address', async () => {
     await expect(runAuthorizedRecon('https://example.com', { authorized: true })).rejects.toThrow(
-      /fully-qualified DNS domain/,
+      /fully-qualified DNS name/,
     );
     await expect(runAuthorizedRecon('192.0.2.10', { authorized: true })).rejects.toThrow(
-      /fully-qualified DNS domain/,
+      /fully-qualified DNS name/,
     );
   });
 });
