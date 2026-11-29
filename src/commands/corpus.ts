@@ -48,6 +48,11 @@ async function findingsFor(
       ...(typeof f['line'] === 'number' ? { line: f['line'] } : {}),
       cwe: Array.isArray(f['cwe']) ? f['cwe'].map(String) : [],
       ...(typeof f['category'] === 'string' ? { category: f['category'] } : {}),
+      ...(typeof f['facts'] === 'object' &&
+      f['facts'] !== null &&
+      typeof (f['facts'] as Record<string, unknown>)['taintClass'] === 'string'
+        ? { taintClass: (f['facts'] as Record<string, unknown>)['taintClass'] as string }
+        : {}),
     }));
   }
   const result = await scan({
@@ -67,6 +72,7 @@ async function findingsFor(
     ...(f.line !== undefined ? { line: f.line } : {}),
     cwe: f.cwe,
     category: f.category,
+    ...(typeof f.facts?.taintClass === 'string' ? { taintClass: f.facts.taintClass } : {}),
   }));
 }
 
