@@ -51,7 +51,7 @@ function parseCustomRule(raw: unknown, i: number): CodeRule {
     );
   }
   const files = typeof raw['files'] === 'string' ? raw['files'] : undefined;
-  let fileRe: RegExp | undefined;
+  let fileRe: ReturnType<typeof compileSafePattern> | undefined;
   if (files !== undefined) {
     try {
       fileRe = compileSafePattern(files);
