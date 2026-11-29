@@ -68,7 +68,7 @@ describe('pinned corpus evaluation', () => {
 
     const result = await juiceShopUnits(root);
     expect(result.unevaluated).toBe(1);
-    expect(result.units.map((unit) => [unit.id, unit.label])).toEqual([
+    expect(result.units.map((unit) => [unit.id, unit.label]).sort((a, b) => a[0].localeCompare(b[0]))).toEqual([
       ['juice-shop:fix:loginAdminChallenge_3', 'safe'],
       ['juice-shop:fix:redirectChallenge_2', 'safe'],
     ]);
