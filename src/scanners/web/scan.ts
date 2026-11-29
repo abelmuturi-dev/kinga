@@ -16,6 +16,8 @@ export interface WebScanOptions {
   level: WebLevel;
   /** Confirms the person scanning owns the target or has written permission (needed for active scans of non-local hosts). */
   authorized: boolean;
+  /** Explicitly permits private and link-local destinations for an authorised internal assessment. */
+  allowPrivateNetwork?: boolean;
   timeoutMs: number;
   delayMs: number;
   maxRequests: number;
@@ -151,7 +153,7 @@ export async function runWebScan(
     userAgent: BRAND.userAgent(options.version),
     insecure: options.insecure,
     sleep: options.sleep,
-    allowPrivateNetwork: options.authorized,
+    allowPrivateNetwork: options.allowPrivateNetwork ?? false,
     ...(scopedAuth ? { auth: scopedAuth } : {}),
     ...(jar ? { session: jar } : {}),
   });
@@ -244,7 +246,7 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
   const { target, client } = ctx;
   let initialPin: Awaited<ReturnType<typeof resolvePinnedAddress>>;
   try {
-    initialPin = await resolvePinnedAddress(target.hostname, options.authorized);
+    initialPin = await resolvePinnedAddress(target.hostname, options.allowPrivateNetwork ?? false);
   } catch (error) {
     ctx.notes.push(
       `Network destination blocked: ${error instanceof Error ? error.message : String(error)}`,
