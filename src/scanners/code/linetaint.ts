@@ -393,7 +393,7 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
       if (t.escaped && context === 'sql' && quoted) continue;
       if (context && t.safeFor?.includes(context)) continue;
       if (ref.test(strict) || ref.test(raw)) return t;
-      if (context === 'sql' && lang.escape && ref.test(raw)) return { ...t, escaped: true };
+      if (lang.escape && ref.test(raw)) return { ...t, escaped: true };
     }
     return null;
   };
