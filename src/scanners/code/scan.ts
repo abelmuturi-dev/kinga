@@ -176,10 +176,10 @@ export async function runCodeScan(
     });
   }
 
-  // PHP and Python: variable-tracking taint pass (text-level heuristic).
+  // PHP, Python, Java, Go, C# and Ruby: variable-tracking taint pass (text-level heuristic).
   await mapLimit(targets, 8, async (file) => {
     if (
-      !/\.(?:php\d?|phtml|inc|py)$/i.test(file.path) ||
+      !/\.(?:php\d?|phtml|inc|py|java|go|cs|rb)$/i.test(file.path) ||
       isTestFile(file.path) ||
       isDocOrExample(file.path)
     )
