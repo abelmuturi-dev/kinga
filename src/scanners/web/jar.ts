@@ -23,9 +23,12 @@ export class SessionJar {
       const value = first.slice(eq + 1).trim();
       const maxAge = parts.find((p) => /^max-age=/i.test(p));
       const expires = parts.find((p) => /^expires=/i.test(p));
+      // RFC 6265 gives Max-Age precedence over Expires when both are present.
+      const maxAgeSeconds = maxAge === undefined ? null : Number.parseInt(maxAge.slice(8), 10);
       const expired =
-        (maxAge !== undefined && Number.parseInt(maxAge.slice(8), 10) <= 0) ||
-        (expires !== undefined && Date.parse(expires.slice(8)) < Date.now());
+        maxAgeSeconds !== null && Number.isFinite(maxAgeSeconds)
+          ? maxAgeSeconds <= 0
+          : expires !== undefined && Date.parse(expires.slice(8)) < Date.now();
       if (value === '' || value === '""' || expired) {
         this.cookies.delete(name);
         this.cookiePaths.delete(name);
