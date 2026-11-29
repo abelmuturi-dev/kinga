@@ -22,6 +22,7 @@ describe('cli', () => {
     const h = fakeContext(dir);
     expect(await run([], h.ctx)).toBe(0);
     expect(h.out.join('\n')).toContain('kinga scan');
+    expect(h.out.join('\n')).toContain('--allow-private-network');
   });
 
   it('requires authorization before enabling private-network web scans', async () => {
