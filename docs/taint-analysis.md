@@ -23,5 +23,7 @@ paths, SSRF, redirects, NoSQL filters).
 
 Limits: results are heuristic and are reported as "possible", never as proven exploitable. There is
 no path sensitivity (a validation branch is not understood), sources are recognised by framework
-naming convention (`req`, `request`), dynamic dispatch is not resolved, and PHP/Python flows do not
-cross files. Review each trace before acting.
+naming convention, dynamic dispatch is not resolved, and the line-oriented PHP/Python/Java/Go/C#/Ruby
+flows do not cross files. Java/Go/C#/Ruby coverage is narrow and should not be read as comprehensive
+framework support. Runtime-only behavior, authorization, business logic, race conditions and protocol
+issues need dynamic testing and manual review. Review each trace before acting.
