@@ -68,7 +68,7 @@ const METADATA_HOSTS = new Set([
   'instance-data',
   'instance-data.ec2.internal',
 ]);
-const METADATA_IPS = new Set(['169.254.169.254', 'fd00:ec2::254']);
+const METADATA_IPS = new Set(['169.254.169.254', '169.254.170.2', 'fd00:ec2::254']);
 
 function cleanHost(host: string): string {
   return host.replace(/^\[|\]$/g, '').replace(/%25[0-9a-z_.~-]+$/i, '').toLowerCase();
@@ -130,7 +130,7 @@ export async function resolvePinnedAddress(
         (family === 4 ? address.startsWith('127.') : address === '::1');
       if (!loopback) {
         throw new Error(
-          `Private/link-local destination ${address} requires --authorized --allow-private-network.`,
+          `Private target ${address} requires --authorized --allow-private-network.`,
         );
       }
     }
