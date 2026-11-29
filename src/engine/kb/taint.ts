@@ -10,8 +10,8 @@ export const TAINT_TOPICS: TopicMap = {
       'Never build a command or evaluated code from request data: use an argument array, or avoid the shell and eval entirely.',
     why: 'The trace shows request, URL or argument data reaching a command or code-evaluation call. An attacker who controls that value can run their own commands or code on the server.',
     steps: [
-      'Confirm the trace: read each hop and check whether a validation or allow-list sits on the path.',
-      'Replace shell strings with execFile/spawn and an argument array; never combine shell: true with input.',
+      'Confirm the trace and identify the exact interpreter boundary. Shell quoting is context-specific; escaping for a POSIX shell does not secure Windows command parsing, PowerShell, or a different interpreter.',
+      'Avoid the shell: use execFile/spawn with a fixed executable and an argument array. Validate each argument against its expected type or allow-list; argument arrays prevent shell parsing but do not prevent dangerous options or unsafe application-level arguments. Never combine shell: true with attacker-controlled input.',
       'Validate against a fixed allow-list of values; remove eval, new Function and vm calls that take dynamic input.',
       'Re-run Kinga and add a regression test for the corrected flow.',
     ],
@@ -30,7 +30,11 @@ execFile('convert', [file, 'out.png'], (err) => { /* ... */ });`,
     ],
     verify:
       'In a test environment, send shell metacharacters (; | $() backticks) in the input and confirm they are treated as plain data.',
-    references: [REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'), REF.cwe(78)],
+    references: [
+      REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'),
+      REF.cwe(78),
+      'https://portswigger.net/web-security/os-command-injection',
+    ],
   },
   'tainted-sql': {
     cwe: ['CWE-89'],
@@ -41,9 +45,9 @@ execFile('convert', [file, 'out.png'], (err) => { /* ... */ });`,
     why: 'The trace shows request data reaching the text of a SQL query. A crafted value can change the query to read, modify or delete other data.',
     steps: [
       'Confirm the trace and that the value is concatenated or interpolated into the SQL text.',
-      'Use placeholders with a values array, or your ORM query builder, so the value is never part of the SQL text.',
+      'Use placeholders with a values array, or your ORM query builder, so data values never become SQL syntax. Identifiers (table names, column names, sort direction) generally cannot be bound: map those to a strict allow-list.',
       'Allow-list anything that cannot be a parameter (column or table names, sort order).',
-      'Add a test that sends a quote character and a UNION payload and expects unchanged results.',
+      'Test both direct and second-order flows: store a hostile value, then exercise the later code path that uses it. Include quotes, comment syntax and UNION-shaped input, while verifying that bound values remain data.',
     ],
     examples: [
       ex(
@@ -57,7 +61,12 @@ const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [req.para
     ],
     verify:
       'In a test environment, send a single quote and a UNION SELECT payload; the query must behave as if the input were plain text.',
-    references: [REF.owasp('SQL_Injection_Prevention_Cheat_Sheet'), REF.cwe(89)],
+    references: [
+      REF.owasp('SQL_Injection_Prevention_Cheat_Sheet'),
+      REF.cwe(89),
+      'https://portswigger.net/web-security/sql-injection',
+      'https://portswigger.net/web-security/sql-injection/second-order',
+    ],
   },
   'tainted-xss': {
     cwe: ['CWE-79'],
@@ -68,9 +77,9 @@ const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [req.para
     why: "The trace shows request or URL data reaching an HTML/DOM sink (innerHTML, document.write, an HTML response or a trust-bypass call). An attacker can run script in a visitor's browser.",
     steps: [
       'Prefer textContent or framework text bindings, which escape automatically.',
-      'If HTML is required, sanitise it with a maintained library such as DOMPurify before inserting.',
+      'If HTML is required, sanitise it with a maintained library such as DOMPurify before inserting. For plain data, encode for the exact output context (HTML text, attribute, JavaScript, CSS or URL); HTML escaping is not a universal encoder.',
       'Remove bypassSecurityTrust* calls on values a user can influence.',
-      'Add a Content-Security-Policy as defence in depth.',
+      'Add a restrictive Content-Security-Policy as defence in depth, but do not treat CSP as a substitute for safe sinks and context-aware encoding.',
     ],
     examples: [
       ex(
@@ -86,7 +95,12 @@ el.innerHTML = DOMPurify.sanitize(html);`,
     ],
     verify:
       'In a test environment, submit <img src=x onerror=alert(1)> and confirm it is shown as text.',
-    references: [REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'), REF.cwe(79)],
+    references: [
+      REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'),
+      REF.cwe(79),
+      'https://portswigger.net/web-security/cross-site-scripting',
+      'https://portswigger.net/web-security/cross-site-scripting/contexts',
+    ],
   },
   'tainted-path': {
     cwe: ['CWE-22'],
@@ -97,7 +111,7 @@ el.innerHTML = DOMPurify.sanitize(html);`,
     why: 'The trace shows request data reaching a file-system call. With ../ sequences an attacker can read or overwrite files outside the intended folder.',
     steps: [
       'Take only the base name of the input, or map it to an ID from an allow-list.',
-      'Resolve the final path and confirm it still starts with the intended root.',
+      'Canonicalise the final path once, resolve it against a trusted root, and verify containment using path-aware APIs (not a raw string prefix). Account for platform separators, encoded traversal and symlink behaviour.',
       'Keep uploads outside the web root and generate server-side file names.',
     ],
     examples: [
@@ -114,7 +128,11 @@ res.sendFile(target);`,
     ],
     verify:
       'In a test environment, request ../../etc/passwd (and an encoded variant) and confirm it is rejected.',
-    references: [REF.owasp('Input_Validation_Cheat_Sheet'), REF.cwe(22)],
+    references: [
+      REF.owasp('Input_Validation_Cheat_Sheet'),
+      REF.cwe(22),
+      'https://portswigger.net/web-security/file-path-traversal',
+    ],
   },
   'tainted-ssrf': {
     cwe: ['CWE-918'],
@@ -126,7 +144,7 @@ res.sendFile(target);`,
     steps: [
       'Accept an identifier and map it to a known URL instead of accepting a full URL.',
       'If URLs are required, parse them and check scheme and host against an allow-list.',
-      'Resolve DNS yourself and refuse private, loopback and link-local addresses; disable redirects.',
+      'Resolve and validate every A/AAAA result, reject loopback/private/link-local and metadata ranges, and defend against DNS rebinding. Revalidate every redirect target (or disable redirects); validate the actual connected address, not only the original hostname.',
     ],
     examples: [
       ex(
@@ -141,7 +159,12 @@ const r = await fetch(url, { redirect: 'error' });`,
     ],
     verify:
       'In a test environment, point the parameter at http://127.0.0.1 and http://169.254.169.254 and confirm both are refused.',
-    references: [REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet'), REF.cwe(918)],
+    references: [
+      REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet'),
+      REF.cwe(918),
+      'https://portswigger.net/web-security/ssrf',
+      'https://portswigger.net/web-security/ssrf/blind',
+    ],
   },
   'tainted-redirect': {
     cwe: ['CWE-601'],
@@ -166,6 +189,10 @@ res.redirect(safe ? next : '/');`,
     ],
     verify:
       'Try ?next=https://evil.example and ?next=//evil.example in a test environment; both must land on your own site.',
-    references: [REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet'), REF.cwe(601)],
+    references: [
+      REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet'),
+      REF.cwe(601),
+      'https://portswigger.net/web-security/dom-based/open-redirection',
+    ],
   },
 };

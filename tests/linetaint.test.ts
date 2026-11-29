@@ -154,6 +154,79 @@ describe('Python taint', () => {
     expect(classes(py, 'a.py')).toEqual(['xss@3']);
   });
 
+  it('tracks Java request parameters into JDBC queries', () => {
+    const java = [
+      'public void handler(HttpServletRequest request) {',
+      '  String name = request.getParameter("name");',
+      '  String query = "SELECT * FROM users WHERE name = " + name;',
+      '  statement.executeQuery(query);',
+      '}',
+    ].join('\n');
+    expect(classes(java, 'Handler.java')).toEqual(['sql@4']);
+  });
+
+  it('tracks Go request values into database queries', () => {
+    const go = [
+      'func handler(w http.ResponseWriter, r *http.Request) {',
+      '  name := r.FormValue("name")',
+      '  query := "SELECT * FROM users WHERE name = " + name',
+      '  db.Query(query)',
+      '}',
+    ].join('\n');
+    expect(classes(go, 'handler.go')).toEqual(['sql@4']);
+  });
+
+  it('tracks ASP.NET request values into raw Entity Framework SQL', () => {
+    const csharp = [
+      'public IActionResult Get() {',
+      '  var name = Request.Query["name"];',
+      '  var query = "SELECT * FROM users WHERE name = " + name;',
+      '  db.ExecuteSqlRaw(query);',
+      '}',
+    ].join('\n');
+    expect(classes(csharp, 'Controller.cs')).toEqual(['sql@4']);
+  });
+
+  it('tracks Rails params into ActiveRecord raw SQL', () => {
+    const ruby = [
+      'def show',
+      '  name = params[:name]',
+      '  query = "SELECT * FROM users WHERE name = " + name',
+      '  ActiveRecord::Base.connection.execute(query)',
+      'end',
+    ].join('\n');
+    expect(classes(ruby, 'controller.rb')).toEqual(['sql@4']);
+  });
+
+  it('recognises Laravel and Symfony request sources and raw SQL sinks', () => {
+    const laravel = [
+      '<?php',
+      'function show() {',
+      '  $name = request()->input("name");',
+      '  echo $name;',
+      '}',
+    ].join('\n');
+    expect(classes(laravel, 'Controller.php')).toEqual(['xss@4']);
+
+    const symfony = [
+      '<?php',
+      'function search($request) {',
+      '  $name = $request->query->get("name");',
+      '  DB::select("SELECT * FROM users WHERE name = " . $name);',
+      '}',
+    ].join('\n');
+    expect(classes(symfony, 'Controller.php')).toEqual(['sql@4']);
+  });
+
+  it('recognises async Python HTTP clients as SSRF sinks', () => {
+    const python = [
+      'async def proxy(request):',
+      '    target = request.query_params["url"]',
+      '    await client.get(target)',
+    ].join('\n');
+    expect(classes(python, 'proxy.py')).toEqual(['ssrf@3']);
+  });
+
   it('ignores other languages', () => {
     expect(classes('$id = $_GET["id"];', 'a.txt')).toEqual([]);
   });

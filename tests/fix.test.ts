@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
+import * as fsPromises from 'node:fs/promises';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.js';
+import { FIX_FILE_OPS } from '../src/commands/fix.js';
 import {
   applyEdits,
   fixableRules,
@@ -209,6 +211,53 @@ describe('kinga fix', () => {
     expect(await readFile(source, 'utf8')).toContain('verify=False');
     expect(await readFile(path.join(dir, 'src', 'cfg.py'), 'utf8')).toContain('yaml.load');
     await rm(outside, { force: true });
+  });
+
+  it('cleans staged files and leaves sources unchanged when a staging write is interrupted', async () => {
+    const originalWrite = FIX_FILE_OPS.writeFile.bind(FIX_FILE_OPS);
+    let stagedWrites = 0;
+    const spy = vi.spyOn(FIX_FILE_OPS, 'writeFile').mockImplementation(async (file, data, options) => {
+      if (String(file).includes('.kinga-tmp-') && ++stagedWrites === 2) {
+        throw new Error('simulated interrupted staging write');
+      }
+      return originalWrite(file, data, options);
+    });
+    try {
+      const { ctx } = fakeContext(dir);
+      expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
+      expect(await readFile(path.join(dir, 'src', 'client.py'), 'utf8')).toContain('verify=False');
+      expect(await readFile(path.join(dir, 'src', 'cfg.py'), 'utf8')).toContain('yaml.load');
+      const entries = await fsPromises.readdir(path.join(dir, 'src'));
+      expect(entries.some((name) => name.includes('.kinga-tmp-'))).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('preserves a recovery copy when a multi-file rollback itself fails', async () => {
+    const originalRename = FIX_FILE_OPS.rename.bind(FIX_FILE_OPS);
+    let stagedRenames = 0;
+    const spy = vi.spyOn(FIX_FILE_OPS, 'rename').mockImplementation(async (oldPath, newPath) => {
+      if (String(oldPath).includes('.kinga-tmp-') && ++stagedRenames === 2) {
+        throw new Error('simulated second-file rename failure');
+      }
+      if (String(oldPath).includes('.kinga-rollback-')) {
+        throw new Error('simulated rollback rename failure');
+      }
+      return originalRename(oldPath, newPath);
+    });
+    try {
+      const { ctx, err } = fakeContext(dir);
+      expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
+      expect(err.join(' ')).toContain('automatic rollback was incomplete');
+      const entries = await fsPromises.readdir(path.join(dir, 'src'));
+      const recovery = entries.filter((name) => name.includes('.kinga-rollback-'));
+      expect(recovery).toHaveLength(1);
+      const saved = await readFile(path.join(dir, 'src', recovery[0]!), 'utf8');
+      expect(saved.includes('verify=False') || saved.includes('yaml.load')).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('refuses to edit files with uncommitted changes in a git repository', async () => {

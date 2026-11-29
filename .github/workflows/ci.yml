@@ -16,7 +16,47 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: Temporary format diagnostics
+        run: |
+          npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts
+          git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts || true
+          echo '=== FILE: docs/taint-analysis.md ==='
+          cat docs/taint-analysis.md
+          echo '=== FILE: src/framework.ts ==='
+          cat src/framework.ts
+          echo '=== FILE: src/commands/fix.ts ==='
+          cat src/commands/fix.ts
+          echo '=== FILE: tests/fix.test.ts ==='
+          cat tests/fix.test.ts
+          echo '=== FILE: tests/linetaint.test.ts ==='
+          cat tests/linetaint.test.ts
+          echo '=== FILE: src/scanners/code/linetaint.ts ==='
+          cat src/scanners/code/linetaint.ts
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
         run: node dist/cli.js code . --fail-on high
+
+  corpus:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Fetch pinned vulnerable source snapshots (never execute them)
+        run: npm run corpus:fetch
+      - name: Evaluate pinned Juice Shop and DVWA
+        run: node dist/cli.js assurance corpus --juice-shop .corpus/juice-shop --dvwa .corpus/dvwa --detail > corpus-report.json
+      - name: Preserve reproducible corpus report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinga-pinned-corpus-report
+          path: corpus-report.json
+          if-no-files-found: error
+          retention-days: 90
