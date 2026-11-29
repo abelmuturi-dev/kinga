@@ -15,6 +15,22 @@ describe('AST taint analysis', () => {
     expect(analyseTaint('exec("fixed-command");', 'sample.js')).toHaveLength(0);
   });
 
+  it('tracks request-derived MongoDB filter objects as NoSQL injection', () => {
+    const source = [
+      'export function updateProductReviews() {',
+      '  return (req, res) => {',
+      '    db.reviewsCollection.update(',
+      '      { _id: req.body.id },',
+      '      { $set: { message: req.body.message } },',
+      '      { multi: true },',
+      '    );',
+      '  };',
+      '}',
+    ].join('\n');
+    const flows = analyseTaint(source, 'routes/updateProductReviews.ts');
+    expect(flows.some((flow) => flow.class === 'nosql')).toBe(true);
+  });
+
   it('tracks tainted values into SQL and DOM sinks', () => {
     const flows = analyseTaint(
       'const value = req.body.name;\ndb.query("SELECT * FROM users WHERE name = " + value);\nelement.innerHTML = value;',
