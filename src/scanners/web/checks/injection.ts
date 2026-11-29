@@ -61,7 +61,7 @@ export const injectionProbeCheck: WebCheck = {
             confidence: 'medium',
             category: 'injection',
             target: xss.finalUrl,
-            evidence: `The parameter "${name}" reflected an unencoded SVG event-handler payload; JavaScript was not executed.`,
+            evidence: `The parameter "${name}" reflected unencoded SVG markup; no script ran in Kinga.`,
             verified: false,
             verification:
               'Reflection was observed; confirm browser execution and HTML context manually.',
@@ -92,7 +92,7 @@ export const injectionProbeCheck: WebCheck = {
               confidence: 'medium',
               category: 'injection',
               target: sql.finalUrl,
-              evidence: `A quote appended to "${name}" triggered a database error signature; no data was extracted.`,
+              evidence: `A quote on "${name}" triggered a database error signature; no data was extracted.`,
               verified: false,
               verification:
                 'Error-based signal only; the parameter may be reflected or the error may be unrelated. Confirm manually before treating it as SQL injection.',
