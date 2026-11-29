@@ -42,11 +42,11 @@ describe('PHP taint', () => {
       '$name = htmlspecialchars($_GET["name"]);',
       '$q = "SELECT * FROM users WHERE name = \'" . $name . "\'";',
       'mysqli_query($conn, $q);',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(php, 'a.php')).toEqual(['sql@4']);
 
     const shellSafe =
-      '<?php\\n$arg = escapeshellarg($_GET["host"]);\\nshell_exec("ping " . $arg);';
+      '<?php\n$arg = escapeshellarg($_GET["host"]);\nshell_exec("ping " . $arg);';
     expect(classes(shellSafe, 'a.php')).toEqual([]);
   });
 
@@ -101,11 +101,11 @@ describe('Python taint', () => {
 
   it('does not trust HTML escaping for SQL and keeps shell quoting sink-specific', () => {
     const sql =
-      'def h():\\n    name = html.escape(request.args["name"])\\n    cur.execute(f"SELECT * FROM users WHERE name = \'{name}\'")\\n';
+      'def h():\n    name = html.escape(request.args["name"])\n    cur.execute(f"SELECT * FROM users WHERE name = \'{name}\'")\n';
     expect(classes(sql, 'a.py')).toEqual(['sql@3']);
 
     const command =
-      'def h():\\n    arg = shlex.quote(request.args["cmd"])\\n    os.system("tool " + arg)\\n';
+      'def h():\n    arg = shlex.quote(request.args["cmd"])\n    os.system("tool " + arg)\n';
     expect(classes(command, 'a.py')).toEqual([]);
   });
 
