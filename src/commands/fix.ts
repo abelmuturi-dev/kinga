@@ -253,9 +253,9 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
     }
     for (const file of byFile.keys()) {
       const abs = path.resolve(root, file);
-      await fs.writeFile(`${abs}.kinga-orig`, texts.get(file) ?? '', {
-        flag: 'wx',
+      await writeFileAtomic(`${abs}.kinga-orig`, texts.get(file) ?? '', {
         mode: 0o600,
+        mustExist: false,
       });
     }
   }
