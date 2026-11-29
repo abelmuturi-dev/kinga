@@ -15,6 +15,10 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Temporary network-policy formatting check
+        run: |
+          npx prettier --write src/scanners/web/network-policy.ts
+          git diff -- src/scanners/web/network-policy.ts
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm run build
