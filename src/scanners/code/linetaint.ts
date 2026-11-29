@@ -342,7 +342,7 @@ const JAVA: Lang = extraLanguage(
 interface Taint {
 ") + "\\b"),
   [
-    { cls: 'sql', pattern: /\b(?:Statement|PreparedStatement|JdbcTemplate|NamedParameterJdbcTemplate)\s*\.\s*(?:executeQuery|executeUpdate|execute|query|queryForObject|update|prepareStatement)\s*\(/, name: 'JDBC query', arg: 0 },
+    { cls: 'sql', pattern: /\b\w+\.(?:executeQuery|executeUpdate|execute|query|queryForObject|update|prepareStatement)\s*\(/, name: 'JDBC query', arg: 0 },
     { cls: 'command', pattern: /\bRuntime\.getRuntime\s*\(\s*\)\s*\.exec\s*\(/, name: 'Runtime.exec', arg: 0 },
     { cls: 'command', pattern: /\bnew\s+ProcessBuilder\s*\(/, name: 'ProcessBuilder', arg: 0 },
     { cls: 'code', pattern: /\b(?:engine|scriptEngine)\.eval\s*\(/i, name: 'ScriptEngine.eval', arg: 0 },
