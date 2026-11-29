@@ -39,6 +39,7 @@ describe('rule precision (true and false positives)', () => {
     ['CODE-CRY-009', 'a.php', "$_SESSION['last_session_id']++;", true],
     ['CODE-CRY-009', 'a.php', '$cookie_value = time();', true],
     ['CODE-REDIRECT-001', 'a.ts', 'allowed = allowed || url.includes(allowedUrl)', true],
+    ['CODE-REDIRECT-001', 'a.ts', 'allowed = allowed || url.includes(encodeURI(allowedUrl))', true],
     ['CODE-REDIRECT-001', 'a.ts', 'allowed = allowed && url.includes(allowedUrl)', false],
     ['CODE-SEC-001', 'a.js', 'const apiKey = "Xk29fj38dkQpz01";', true],
     ['CODE-SEC-001', 'a.js', 'const apiKey = process.env.API_KEY;', false],
