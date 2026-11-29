@@ -47,6 +47,7 @@ async function findingsFor(
       target: String(f['target']),
       ...(typeof f['line'] === 'number' ? { line: f['line'] } : {}),
       cwe: Array.isArray(f['cwe']) ? f['cwe'].map(String) : [],
+      ...(typeof f['category'] === 'string' ? { category: f['category'] } : {}),
     }));
   }
   const result = await scan({
@@ -65,6 +66,7 @@ async function findingsFor(
     target: f.target,
     ...(f.line !== undefined ? { line: f.line } : {}),
     cwe: f.cwe,
+    category: f.category,
   }));
 }
 
