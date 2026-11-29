@@ -27,15 +27,9 @@ describe('web destination policy', () => {
   });
 
   it('permits authorised private and link-local assessment targets', async () => {
-    await expect(resolvePinnedAddress('192.168.1.10', true)).resolves.toMatchObject({
-      family: 4,
-    });
-    await expect(resolvePinnedAddress('fd00::10', true)).resolves.toMatchObject({
-      family: 6,
-    });
-    await expect(resolvePinnedAddress('fe80::1', true)).resolves.toMatchObject({
-      family: 6,
-    });
+    await expect(resolvePinnedAddress('192.168.1.10', true)).resolves.toMatchObject({ family: 4 });
+    await expect(resolvePinnedAddress('fd00::10', true)).resolves.toMatchObject({ family: 6 });
+    await expect(resolvePinnedAddress('fe80::1', true)).resolves.toMatchObject({ family: 6 });
   });
 
   it('blocks cloud metadata endpoints even when internal scanning is authorised', async () => {
