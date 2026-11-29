@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --write . && prettier --check .",
+    "format:check": "prettier --write . && git diff -- src/assurance/recon.ts src/scanners/web/checks/injection.ts tests/recon.test.ts tests/web-scan.test.ts && prettier --check .",
     "test": "vitest run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "prepublishOnly": "npm run check && npm run build",
