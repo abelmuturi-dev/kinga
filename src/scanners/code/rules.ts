@@ -1,5 +1,6 @@
 import { languageOf } from '../../repo/languages.js';
 import type { Confidence, Domain, Severity } from '../../core/types.js';
+import type { SafePattern } from '../../core/safe-regex.js';
 
 export interface CodeRule {
   id: string;
@@ -10,7 +11,7 @@ export interface CodeRule {
   confidence: Confidence;
   domain: Domain;
   category: string;
-  pattern: RegExp;
+  pattern: SafePattern | RegExp;
   appliesTo: (path: string) => boolean;
   /** Also inspect test files, docs and examples (default false). */
   includeTests?: boolean;
