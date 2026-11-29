@@ -103,8 +103,7 @@ const PHP: Lang = {
   varRef: (n) => new RegExp(`\\$${n}\\b`),
   strong:
     /\b(?:intval|floatval|abs|strlen|count|is_numeric|ctype_\w+|random_int|mt_rand)\s*\((?:[^()]|\([^()]*\))*\)|\(\s*(?:int|integer|float|double|bool|boolean)\s*\)\s*\$?\w+(?:\[[^\]]*\])*/g,
-  escape:
-    /\b(?:\w*real_escape_string|pg_escape_string)\s*\((?:[^()]|\([^()]*\))*\)/g,
+  escape: /\b(?:\w*real_escape_string|pg_escape_string)\s*\((?:[^()]|\([^()]*\))*\)/g,
   safeByContext: {
     xss: /\b(?:htmlspecialchars|htmlentities)\s*\((?:[^()]|\([^()]*\))*\)/,
     command: /\b(?:escapeshellarg|escapeshellcmd)\s*\((?:[^()]|\([^()]*\))*\)/,
