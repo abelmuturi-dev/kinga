@@ -1,5 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 import tls from 'node:tls';
+import type { LookupFunction } from 'node:net';
 
 export interface TlsInfo {
   host: string;
@@ -39,7 +40,7 @@ function hostMatchesName(host: string, name: string): boolean {
   return false;
 }
 
-export function probeTls(host: string, port: number, timeoutMs: number): Promise<TlsInfo | Error> {
+export function probeTls(host: string, port: number, timeoutMs: number, lookup?: LookupFunction): Promise<TlsInfo | Error> {
   return new Promise((resolve) => {
     let settled = false;
     const finish = (value: TlsInfo | Error): void => {
@@ -55,6 +56,7 @@ export function probeTls(host: string, port: number, timeoutMs: number): Promise
         // kinga-ignore-next-line: probing invalid certificates is the purpose of this scanner
         rejectUnauthorized: false,
         timeout: timeoutMs,
+        ...(lookup ? { lookup } : {}),
       },
       () => {
         try {
@@ -150,6 +152,7 @@ export function probeLegacyProtocol(
   port: number,
   version: 'TLSv1' | 'TLSv1.1',
   timeoutMs: number,
+  lookup?: LookupFunction,
 ): Promise<LegacyProtocolResult> {
   return new Promise((resolve) => {
     let settled = false;
@@ -171,6 +174,7 @@ export function probeLegacyProtocol(
           maxVersion: version,
           ciphers: 'ALL:@SECLEVEL=0',
           timeout: timeoutMs,
+          ...(lookup ? { lookup } : {}),
         },
         () => {
           finish('accepted');
@@ -212,6 +216,7 @@ export function probeTls13(
   host: string,
   port: number,
   timeoutMs: number,
+  lookup?: LookupFunction,
 ): Promise<'supported' | 'unsupported' | 'unknown'> {
   return new Promise((resolve) => {
     let done = false;
@@ -230,6 +235,7 @@ export function probeTls13(
         minVersion: 'TLSv1.3',
         maxVersion: 'TLSv1.3',
         timeout: timeoutMs,
+        ...(lookup ? { lookup } : {}),
       },
       () => {
         finish('supported');
