@@ -18,7 +18,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - name: Temporary format diagnostics
         run: |
-          npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md docs/security-review.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/scanners/code/rules.ts src/scanners/code/scan.ts src/benchmark/corpus.ts src/commands/corpus.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts tests/rules.test.ts tests/corpus.test.ts tests/code-scan.test.ts tests/taint.test.ts
+          npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md docs/security-review.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/scanners/code/rules.ts src/scanners/code/scan.ts src/scanners/code/taint.ts src/benchmark/corpus.ts src/commands/corpus.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts tests/rules.test.ts tests/corpus.test.ts tests/code-scan.test.ts tests/taint.test.ts tests/taint-interprocedural.test.ts
           git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md docs/security-review.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/scanners/code/rules.ts src/scanners/code/scan.ts src/benchmark/corpus.ts src/commands/corpus.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts tests/rules.test.ts tests/corpus.test.ts tests/code-scan.test.ts tests/taint.test.ts || true
           echo '=== FILE: docs/security-review.md ==='
           cat docs/security-review.md
@@ -42,6 +42,10 @@ jobs:
           cat tests/code-scan.test.ts
           echo '=== FILE: tests/taint.test.ts ==='
           cat tests/taint.test.ts
+          echo '=== FILE: src/scanners/code/taint.ts ==='
+          cat src/scanners/code/taint.ts
+          echo '=== FILE: tests/taint-interprocedural.test.ts ==='
+          cat tests/taint-interprocedural.test.ts
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
