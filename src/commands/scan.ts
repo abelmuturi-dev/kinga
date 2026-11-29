@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { BRAND } from '../brand.js';
 import { DEFAULT_CONFIG_TEXT, loadConfig } from '../core/config.js';
+import { writeFileAtomic } from '../platform/safefs.js';
 import { isSeverity, SEVERITIES, type Severity } from '../core/types.js';
 import type { Context } from '../context.js';
 import { UsageError, UserError } from '../errors.js';
@@ -243,8 +244,7 @@ export async function runScanCommand(args: string[], ctx: Context, mode: Mode): 
           'Refusing to write the report inside the scanned project; choose a location outside it.',
         );
     }
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(file, `${report}\n`, 'utf8');
+    await writeFileAtomic(file, `${report}\n`);
     ctx.printErr(`Report written to ${file}`);
     if (format === 'text') ctx.print(`${result.findings.length} finding(s). Full report: ${file}`);
   } else ctx.print(report);
@@ -287,11 +287,9 @@ export async function baselineCommand(args: string[], ctx: Context): Promise<num
       config.baseline ??
       path.join(projects[0] ?? ctx.cwd, BRAND.stateDir, 'baseline.json'),
   );
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(
+  await writeFileAtomic(
     file,
     `${JSON.stringify({ generated: new Date().toISOString(), tool: BRAND.name, fingerprints: result.findings.map((f) => f.fingerprint) }, null, 2)}\n`,
-    'utf8',
   );
   ctx.print(`Baseline of ${result.findings.length} finding(s) written to ${file}`);
   if (!config.baseline)
@@ -311,7 +309,7 @@ export async function initCommand(args: string[], ctx: Context): Promise<number>
     )
   )
     throw new UserError(`${BRAND.configFile} already exists.`);
-  await fs.writeFile(file, DEFAULT_CONFIG_TEXT, 'utf8');
+  await writeFileAtomic(file, DEFAULT_CONFIG_TEXT, { mustExist: false });
   ctx.print(`Created ${file}`);
   ctx.print(`Tip: add ${BRAND.stateDir}/ to .gitignore unless you want to commit the baseline.`);
   return 0;
