@@ -132,8 +132,7 @@ export async function resolvePinnedAddress(
       // Loopback is intentionally retained for local development; private LAN and link-local
       // destinations require both --authorized and --allow-private-network.
       const loopback =
-        explicitlyLoopbackHost &&
-        (family === 4 ? address.startsWith('127.') : address === '::1');
+        explicitlyLoopbackHost && (family === 4 ? address.startsWith('127.') : address === '::1');
       if (!loopback) {
         throw new Error(`Private target ${address} requires --authorized --allow-private-network.`);
       }
