@@ -16,38 +16,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
-      - name: Temporary format diagnostics
-        run: |
-          npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md docs/security-review.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/scanners/code/rules.ts src/scanners/code/scan.ts src/scanners/code/taint.ts src/benchmark/corpus.ts src/commands/corpus.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts tests/rules.test.ts tests/corpus.test.ts tests/code-scan.test.ts tests/taint.test.ts tests/taint-interprocedural.test.ts
-          git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md docs/taint-analysis.md docs/security-review.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts src/scanners/code/rules.ts src/scanners/code/scan.ts src/benchmark/corpus.ts src/commands/corpus.ts src/commands/fix.ts src/framework.ts tests/linetaint.test.ts tests/fix.test.ts tests/rules.test.ts tests/corpus.test.ts tests/code-scan.test.ts tests/taint.test.ts || true
-          echo '=== FILE: docs/security-review.md ==='
-          cat docs/security-review.md
-          echo '=== FILE: src/benchmark/corpus.ts ==='
-          cat src/benchmark/corpus.ts
-          echo '=== FILE: src/commands/corpus.ts ==='
-          cat src/commands/corpus.ts
-          echo '=== FILE: src/scanners/code/rules.ts ==='
-          cat src/scanners/code/rules.ts
-          echo '=== FILE: tests/corpus.test.ts ==='
-          cat tests/corpus.test.ts
-          echo '=== FILE: tests/rules.test.ts ==='
-          cat tests/rules.test.ts
-          echo '=== FILE: docs/benchmark-methodology.md ==='
-          cat docs/benchmark-methodology.md
-          echo '=== FILE: docs/portswigger-knowledge-map.md ==='
-          cat docs/portswigger-knowledge-map.md
-          echo '=== FILE: docs/taint-analysis.md ==='
-          cat docs/taint-analysis.md
-          echo '=== FILE: src/scanners/code/scan.ts ==='
-          cat src/scanners/code/scan.ts
-          echo '=== FILE: tests/code-scan.test.ts ==='
-          cat tests/code-scan.test.ts
-          echo '=== FILE: tests/taint.test.ts ==='
-          cat tests/taint.test.ts
-          echo '=== FILE: src/scanners/code/taint.ts ==='
-          cat src/scanners/code/taint.ts
-          echo '=== FILE: tests/taint-interprocedural.test.ts ==='
-          cat tests/taint-interprocedural.test.ts
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
@@ -69,6 +37,9 @@ jobs:
         run: npm run corpus:fetch
       - name: Evaluate pinned Juice Shop and DVWA
         run: node dist/cli.js assurance corpus --juice-shop .corpus/juice-shop --dvwa .corpus/dvwa --detail > corpus-report.json
+      - name: Print benchmark summary
+        run: |
+          node -e "const r = JSON.parse(require('node:fs').readFileSync('corpus-report.json', 'utf8')); console.log(JSON.stringify({ overall: r.overall, byApp: r.byApp, byFamily: r.byFamily, unevaluated: r.unevaluated, unlabelledFindings: r.unlabelledFindings }, null, 2));"
       - name: Preserve reproducible corpus report
         uses: actions/upload-artifact@v4
         with:
