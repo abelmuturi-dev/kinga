@@ -278,8 +278,8 @@ export async function juiceShopUnits(
         : fix[3]
           ? 'Juice Shop coding challenge: the correct fix'
           : JUICE_SAFE_FIX_VARIANTS.has(variantId)
-          ? 'Manual review: safe for the labelled vulnerability family'
-          : 'Juice Shop coding challenge: an incorrect fix that leaves the vulnerability',
+            ? 'Manual review: safe for the labelled vulnerability family'
+            : 'Juice Shop coding challenge: an incorrect fix that leaves the vulnerability',
     });
   }
 
