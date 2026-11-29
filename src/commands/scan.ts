@@ -21,6 +21,7 @@ const SCAN_FLAGS = {
   url: { type: 'string', short: 'u', multiple: true },
   level: { type: 'string' },
   authorized: { type: 'boolean' },
+  'allow-private-network': { type: 'boolean' },
   'auth-config': { type: 'string' },
   'auth-code': { type: 'string' },
   insecure: { type: 'boolean' },
@@ -110,6 +111,12 @@ export async function runScanCommand(args: string[], ctx: Context, mode: Mode): 
     if (mode === 'web')
       throw new UsageError('Usage: kinga web <url> [--level active --authorized]');
     projects.push(ctx.cwd);
+  }
+  if (flag(values, 'allow-private-network') && !flag(values, 'authorized')) {
+    throw new UsageError('--allow-private-network also requires --authorized.');
+  }
+  if (flag(values, 'allow-private-network') && web.length === 0) {
+    throw new UsageError('--allow-private-network applies only to web targets.');
   }
   if (level === 'active' && web.length === 0)
     ctx.printErr(ctx.style.dim('Note: --level only affects web scans.'));
@@ -213,6 +220,7 @@ export async function runScanCommand(args: string[], ctx: Context, mode: Mode): 
     web: {
       level,
       authorized: flag(values, 'authorized'),
+      allowPrivateNetwork: flag(values, 'allow-private-network'),
       insecure: flag(values, 'insecure'),
       ...(auth ? { auth } : {}),
       ...(session ? { session } : {}),
