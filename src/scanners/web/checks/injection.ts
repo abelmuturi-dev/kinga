@@ -33,13 +33,9 @@ export const injectionProbeCheck: WebCheck = {
     const page = ctx.primary;
     if (!page) return [];
     const base = new URL(page.finalUrl);
-    const params = [...base.searchParams.entries()].filter(
-      ([name]) => !SKIP_PARAMETER.test(name),
-    );
+    const params = [...base.searchParams.entries()].filter(([name]) => !SKIP_PARAMETER.test(name));
     if (params.length === 0) {
-      ctx.notes.push(
-        'Skipped injection probes: no eligible query parameters were present.',
-      );
+      ctx.notes.push('Skipped injection probes: no eligible query parameters were present.');
       return [];
     }
     const [name, value] = params[0]!;
@@ -63,8 +59,7 @@ export const injectionProbeCheck: WebCheck = {
             target: xss.finalUrl,
             evidence: `Unencoded SVG markup was reflected for "${name}"; verify manually.`,
             verified: false,
-            verification:
-              'Input reflection observed; verify execution and HTML context manually.',
+            verification: 'Input reflection observed; verify execution and HTML context manually.',
           }),
         );
       }
