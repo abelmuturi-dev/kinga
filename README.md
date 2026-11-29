@@ -22,7 +22,7 @@ explicitly request online vulnerability-intelligence updates.
 
 | Area                        | Examples                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Live websites**           | Missing/weak CSP, HSTS, clickjacking protection; insecure cookies; TLS (expired, self-signed, weak key, TLS 1.0/1.1, no TLS 1.3); HTTP→HTTPS gaps; mixed content; third-party scripts without SRI; vulnerable jQuery/Bootstrap/etc; stack traces and debug pages; reflective CORS with credentials; exposed `/.env`, `/.git`, backups, `phpinfo`, Actuator; technology and WAF/CDN fingerprints; bounded reflected-XSS and SQL-error probes |
+| **Live websites**           | Missing/weak CSP, HSTS, clickjacking protection; insecure cookies; TLS (expired, self-signed, weak key, TLS 1.0/1.1, no TLS 1.3); HTTP→HTTPS gaps; mixed content; third-party scripts without SRI; vulnerable jQuery/Bootstrap/etc; stack traces and debug pages; reflective CORS with credentials; exposed `/.env`, `/.git`, backups, `phpinfo`, Actuator; outdated/EOL server software |
 | **Code under development**  | AST-assisted JavaScript/TypeScript taint candidates plus pattern-based SQL/NoSQL/command/template injection, XSS sinks, weak hashes and ciphers, insecure randomness, JWT misuse, hard-coded secrets and keys, disabled CSRF/TLS verification, unsafe deserialization, XXE, SSRF, path traversal, open redirects, unsafe uploads, sensitive logging, debug mode                          |
 | **Config & infrastructure** | Dockerfile / Compose (root, privileged, published DB ports, baked-in secrets), Kubernetes manifests, Terraform (open ingress, public buckets, `*` IAM), GitHub Actions (script injection, unpinned actions, `pull_request_target`)                                                                                                                                                       |
 | **Dependencies**            | Known-vulnerable versions (npm, PyPI, Maven) from lockfiles, missing/duplicate lockfiles, unpinned versions, suspicious install scripts                                                                                                                                                                                                                                                  |
@@ -89,12 +89,10 @@ kinga --version
 | Level               | What is sent                                                                                                                    |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `passive` (default) | The target page, `/robots.txt`, `/.well-known/security.txt`, one TLS handshake, the plain-HTTP variant                          |
-| `active`            | Plus: CORS/`OPTIONS`, a small same-origin crawl, ~18 sensitive-path checks, TLS 1.0/1.1/1.3 handshakes, and at most two read-only query-parameter injection probes |
+| `active`            | Plus: CORS/`OPTIONS` probes, a small same-origin crawl, ~18 requests for well-known sensitive paths, TLS 1.0/1.1/1.3 handshakes |
 
 Requests identify themselves (`Kinga-Security-Scanner/…`), are rate limited (`--delay`), capped
-(`--max-requests`, default 80), and send no request bodies. The two optional injection probes only
-modify an existing non-sensitive query parameter; they do not extract data, run stacked queries,
-or use time-delay payloads. Findings are signals that require manual verification. Scans are anonymous by
+(`--max-requests`, default 80), send no bodies and never exploit anything. Scans are anonymous by
 default; optional header-based authentication is available for one explicitly configured origin.
 **Active scans of non-local hosts require `--authorized`**, your confirmation that you own the
 target or have written permission. Localhost and private-network addresses (dev servers) need no
@@ -191,7 +189,6 @@ optionally rephrases curated advice with Ollama on loopback. See [Assurance docu
 kinga assurance sbom . bom.json
 kinga assurance osv bom.json --offline
 kinga assurance dns example.com
-kinga assurance recon example.com --authorized  # small subdomain list + common TCP ports
 kinga assurance api openapi.json
 kinga assurance api-probe openapi.json https://staging.example.com --authorized
 kinga assurance graphql https://staging.example.com/graphql --authorized
