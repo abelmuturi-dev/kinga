@@ -161,7 +161,7 @@ describe('Python taint', () => {
       '  String query = "SELECT * FROM users WHERE name = " + name;',
       '  statement.executeQuery(query);',
       '}',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(java, 'Handler.java')).toEqual(['sql@4']);
   });
 
@@ -172,7 +172,7 @@ describe('Python taint', () => {
       '  query := "SELECT * FROM users WHERE name = " + name',
       '  db.Query(query)',
       '}',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(go, 'handler.go')).toEqual(['sql@4']);
   });
 
@@ -183,7 +183,7 @@ describe('Python taint', () => {
       '  var query = "SELECT * FROM users WHERE name = " + name;',
       '  db.ExecuteSqlRaw(query);',
       '}',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(csharp, 'Controller.cs')).toEqual(['sql@4']);
   });
 
@@ -194,7 +194,7 @@ describe('Python taint', () => {
       '  query = "SELECT * FROM users WHERE name = " + name',
       '  ActiveRecord::Base.connection.execute(query)',
       'end',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(ruby, 'controller.rb')).toEqual(['sql@4']);
   });
 
