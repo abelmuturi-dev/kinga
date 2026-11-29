@@ -29,6 +29,7 @@ export type VulnFamily =
   | 'deserialization'
   | 'xxe'
   | 'crypto'
+  | 'ssrf'
   | 'upload'
   | 'csrf'
   | 'path';
@@ -117,6 +118,17 @@ const FAMILY_BY_CATEGORY: Record<string, VulnFamily> = {
   path: 'path',
 };
 
+const FAMILY_BY_TAINT_CLASS: Record<string, VulnFamily> = {
+  command: 'injection',
+  code: 'injection',
+  sql: 'injection',
+  nosql: 'injection',
+  xss: 'xss',
+  path: 'path',
+  ssrf: 'ssrf',
+  redirect: 'redirect',
+};
+
 export interface CorpusUnit {
   id: string;
   app: CorpusApp;
@@ -136,6 +148,7 @@ export interface CorpusFinding {
   line?: number;
   cwe: readonly string[];
   category?: string;
+  taintClass?: string;
 }
 
 export interface UnitOutcome {
@@ -355,7 +368,9 @@ export async function dvwaUnits(
   return { units, unevaluated };
 }
 
-export function familiesOf(finding: Pick<CorpusFinding, 'cwe' | 'category'>): Set<VulnFamily> {
+export function familiesOf(
+  finding: Pick<CorpusFinding, 'cwe' | 'category' | 'taintClass'>,
+): Set<VulnFamily> {
   const out = new Set<VulnFamily>();
   for (const id of finding.cwe) {
     const family = FAMILY_BY_CWE[id];
@@ -364,6 +379,8 @@ export function familiesOf(finding: Pick<CorpusFinding, 'cwe' | 'category'>): Se
   const category = finding.category?.toLowerCase();
   const categoryFamily = category ? FAMILY_BY_CATEGORY[category] : undefined;
   if (categoryFamily) out.add(categoryFamily);
+  const taintFamily = finding.taintClass ? FAMILY_BY_TAINT_CLASS[finding.taintClass] : undefined;
+  if (taintFamily) out.add(taintFamily);
   return out;
 }
 
@@ -427,6 +444,7 @@ export function evaluateCorpus(
         rule: f.rule,
         ...(f.line !== undefined ? { line: f.line } : {}),
         ...(f.category ? { category: f.category } : {}),
+        ...(f.taintClass ? { taintClass: f.taintClass } : {}),
         cwe: f.cwe,
       })),
     });
