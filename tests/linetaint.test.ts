@@ -138,7 +138,7 @@ describe('Python taint', () => {
 
   it('does not mistake regular-expression escaping for HTML escaping', () => {
     const py =
-      'def h():\\n    value = re.escape(request.args["x"])\\n    return "<p>" + value + "</p>"\\n';
+      'def h():\n    value = re.escape(request.args["x"])\n    return "<p>" + value + "</p>"\n';
     expect(classes(py, 'a.py')).toEqual(['xss@3']);
   });
 
