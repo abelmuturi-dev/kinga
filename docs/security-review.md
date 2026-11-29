@@ -35,9 +35,9 @@ The repository's CI also runs Kinga against its own source and audits production
 
 Custom rule patterns are now compiled with `re2js` (a pure-JavaScript RE2 implementation) instead of the native backtracking engine. Both the finding pattern and optional file selector use the same safe compiler. Pattern length is capped at 256 characters; global/sticky/stateful flags are rejected. RE2's syntax intentionally rejects backreferences and look-ahead assertions rather than falling back to native `RegExp`. Matching is linear in input length, avoiding catastrophic backtracking. Source lines remain capped at 2,000 characters by the scanner.
 
-**Verification required:** adversarial tests cover nested-quantifier input, unsupported backtracking-only syntax, pattern-size limits, and file-selector handling. This does not replace an independent audit of the regex library or broader resource controls.
+**Verification:** adversarial tests cover nested-quantifier input, unsupported backtracking-only syntax, pattern-size limits, file-selector handling, and configuration loading. CI passed on Node.js 22.13 and 24. The bundled source-line cap remains 2,000 characters. This does not replace an independent audit of the regex library or broader resource controls.
 
-**Status:** Implemented; awaiting CI verification.
+**Status:** Implemented and CI-verified.
 
 ### KNG-SEC-02 — Output and baseline writes follow filesystem links
 
@@ -74,14 +74,14 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 
 ## Verification evidence
 
-**Previously verified CI run:** [46251437678](https://github.com/abelmuturi-dev/kinga/actions/runs/46251437678). The current ReDoS hardening change requires a new successful CI run before this review can be marked verified.
+**Verified CI run for the ReDoS hardening:** [46252849187](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187), source commit `29914c261613e76ac80b2305d80df755f4d2b2da`. The subsequent `docs/rules.md` change is documentation-only.
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
-- 200 tests across 22 test files passed.
+- 211 tests across 24 test files passed.
 - Production dependency audit reported zero vulnerabilities.
 - TypeScript build passed on both Node versions.
 - Kinga's self-scan reported zero findings.
-- The pinned Juice Shop/DVWA corpus job passed and uploaded artifact `15306055635`.
+- The pinned Juice Shop/DVWA corpus job passed and uploaded artifact [`15306443120`](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187).
 
 The pinned corpus scored 74 units: 53 true positives, 1 false positive, 0 false negatives and
 20 true negatives (98.15% precision, 100% recall and 99.07% F1). A further 110 units were
