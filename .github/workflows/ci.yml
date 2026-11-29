@@ -36,6 +36,8 @@ jobs:
           cat docs/benchmark-methodology.md
           echo '=== FILE: docs/portswigger-knowledge-map.md ==='
           cat docs/portswigger-knowledge-map.md
+          echo '=== FILE: docs/taint-analysis.md ==='
+          cat docs/taint-analysis.md
           echo '=== FILE: src/scanners/code/scan.ts ==='
           cat src/scanners/code/scan.ts
           echo '=== FILE: tests/code-scan.test.ts ==='
