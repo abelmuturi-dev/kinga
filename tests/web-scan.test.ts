@@ -33,7 +33,7 @@ const insecure: Handler = (req, res) => {
       'access-control-allow-credentials': 'true',
     });
     return res.end(
-      '<html><body><form method="post" action="/x"><input type="password" name="p"></form></body></html>',
+      '<html><body><form method="post"><input type="password"></form></body></html>',
     );
   }
   res.writeHead(404).end('nope');
