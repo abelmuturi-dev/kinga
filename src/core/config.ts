@@ -3,6 +3,7 @@ import path from 'node:path';
 import { BRAND } from '../brand.js';
 import { UserError } from '../errors.js';
 import { isRecord } from '../util/json.js';
+import { compileSafePattern } from './safe-regex.js';
 import type { CodeRule } from '../scanners/code/rules.js';
 import { anyCode } from '../scanners/code/rules.js';
 import { isSeverity, type Severity } from './types.js';
@@ -41,9 +42,9 @@ function parseCustomRule(raw: unknown, i: number): CodeRule {
     throw new UserError(`${where}.pattern must be a regular expression string.`);
   if (typeof severity !== 'string' || !isSeverity(severity))
     throw new UserError(`${where}.severity must be critical, high, medium, low or info.`);
-  let re: RegExp;
+  let re: ReturnType<typeof compileSafePattern>;
   try {
-    re = new RegExp(pattern);
+    re = compileSafePattern(pattern);
   } catch (error) {
     throw new UserError(
       `${where}.pattern is not a valid regular expression: ${error instanceof Error ? error.message : String(error)}`,
@@ -53,7 +54,7 @@ function parseCustomRule(raw: unknown, i: number): CodeRule {
   let fileRe: RegExp | undefined;
   if (files !== undefined) {
     try {
-      fileRe = new RegExp(files);
+      fileRe = compileSafePattern(files);
     } catch {
       throw new UserError(`${where}.files must be a valid regular expression matching file paths.`);
     }
