@@ -235,7 +235,6 @@ describe('session jar', () => {
     expect(jar.cookieHeader(new URL('https://a.test/public'))).toBeNull();
     expect(jar.cookieHeader(new URL('http://a.test/admin'))).toBeNull();
   });
-  });
 });
 
 describe('authenticated scan', () => {
