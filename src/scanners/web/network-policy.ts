@@ -90,7 +90,9 @@ function isBlocked(address: string, family: 4 | 6): boolean {
 
 type LookupAll = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
 
-/** Resolve all answers, reject unsafe mixed DNS sets, and return one address to pin to the socket. */
+/**
+ * Resolve all answers, reject unsafe mixed DNS sets, and return one address to pin to the socket.
+ */
 export async function resolvePinnedAddress(
   hostname: string,
   allowPrivateNetwork = false,
@@ -128,7 +130,7 @@ export async function resolvePinnedAddress(
         (family === 4 ? address.startsWith('127.') : address === '::1');
       if (!loopback) {
         throw new Error(
-          `Destination resolves to private/link-local address ${address}; use --authorized only for an assessment you are permitted to conduct.`,
+          `Private/link-local destination ${address} requires --authorized --allow-private-network.`,
         );
       }
     }
