@@ -297,14 +297,27 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
       renamed.push(item);
     }
   } catch (error) {
-    // Best-effort rollback from the exact in-memory originals if an atomic rename fails.
+    // Restore from the exact original bytes. If restoration fails, keep the recovery
+    // file: deleting it would destroy the only copy that can undo a partial apply.
+    const rollbackFailures: string[] = [];
     for (const item of [...renamed].reverse()) {
       const rollback = `${item.abs}.kinga-rollback-${process.pid}`;
       try {
         await fs.writeFile(rollback, item.original, { mode: item.mode, flag: 'wx' });
         await fs.rename(rollback, item.abs);
-      } catch {
-        await fs.rm(rollback, { force: true }).catch(() => undefined);
+      } catch (rollbackError) {
+        const stat = await fs.lstat(rollback).catch(() => null);
+        const contents =
+          stat?.isFile() && !stat.isSymbolicLink()
+            ? await fs.readFile(rollback, 'utf8').catch(() => null)
+            : null;
+        const detail =
+          contents === item.original
+            ? `original preserved at ${rollback}`
+            : stat
+              ? `recovery file may be incomplete at ${rollback}`
+              : 'could not create a recovery copy';
+        rollbackFailures.push(`${item.file}: ${detail} (${String(rollbackError)})`);
       }
     }
     const renamedSet = new Set(renamed.map((item) => item.tmp));
@@ -313,6 +326,11 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
         .filter((item) => !renamedSet.has(item.tmp))
         .map((item) => fs.rm(item.tmp, { force: true }).catch(() => undefined)),
     );
+    if (rollbackFailures.length > 0) {
+      throw new UserError(
+        `Applying fixes failed and automatic rollback was incomplete. Do not delete the recovery files; inspect and restore them before retrying.\n${rollbackFailures.join('\n')}`,
+      );
+    }
     throw error;
   }
 
