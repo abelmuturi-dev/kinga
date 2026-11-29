@@ -31,7 +31,8 @@ Common options
 
 Web options
       --level <l>         passive (default) or active (extra probes: CORS, methods, exposed files, TLS versions)
-      --authorized        Confirm you own the target or have written permission (required for active scans of non-local hosts)
+      --authorized        Confirm ownership or written permission (required for active scans)
+      --allow-private-network  Permit private/LAN/link-local web targets (requires --authorized)
       --insecure          Continue past an invalid certificate (it is still reported)
       --max-requests <n>  Request budget (default 80)    --max-pages <n>  Pages to crawl (default 10)
       --delay <ms>        Pause between requests (default 250)    --timeout <ms>  Per-request timeout
