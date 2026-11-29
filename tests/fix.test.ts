@@ -207,6 +207,7 @@ describe('kinga fix', () => {
     expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
     expect(await readFile(outside, 'utf8')).toBe('must remain unchanged');
     expect(await readFile(source, 'utf8')).toContain('verify=False');
+    expect(await readFile(path.join(dir, 'src', 'cfg.py'), 'utf8')).toContain('yaml.load');
     await rm(outside, { force: true });
   });
 
