@@ -136,6 +136,12 @@ describe('Python taint', () => {
     expect(classes(py, 'a.py')).toEqual([]);
   });
 
+  it('does not mistake regular-expression escaping for HTML escaping', () => {
+    const py =
+      'def h():\\n    value = re.escape(request.args["x"])\\n    return "<p>" + value + "</p>"\\n';
+    expect(classes(py, 'a.py')).toEqual(['xss@3']);
+  });
+
   it('ignores other languages', () => {
     expect(classes('$id = $_GET["id"];', 'a.txt')).toEqual([]);
   });
