@@ -386,13 +386,22 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     const safeFor = (Object.entries(lang.safeByContext) as Array<[LineTaintClass, RegExp]>)
       .filter(([, pattern]) => pattern.test(raw))
       .map(([cls]) => cls);
+    const contextualSanitizer = context ? lang.safeByContext[context] : undefined;
+    if (contextualSanitizer?.test(raw)) {
+      const remainder = raw.replace(contextualSanitizer, ' ');
+      const otherSource = lang.source.test(remainder);
+      const otherVariable = [...tainted.keys()].some((name) => lang.varRef(name).test(remainder));
+      if (!otherSource && !otherVariable) return null;
+    }
     let strict = raw;
     // Strip only the sanitizer that matches this sink. Other context-specific encoders
     // must remain tainted so (for example) HTML escaping cannot hide SQL injection.
-    const contextualSanitizer = context ? lang.safeByContext[context] : undefined;
     if (contextualSanitizer) strict = strict.replace(contextualSanitizer, ' ');
     if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
+    if (context === 'xss' && raw.includes('htmlspecialchars')) {
+      process.stdout.write(`DEBUG_XSS ${JSON.stringify({ raw, strict, safe: contextualSanitizer?.test(raw), direct: direct?.[0] })}\\n`);
+    }
     if (direct) {
       if (context && safeFor.includes(context)) return null;
       return {
@@ -428,6 +437,9 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
           const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
           return quotedLiteral || quotedConcat;
         });
+      if (context === 'sql' && raw.includes('$id')) {
+        process.stdout.write(`DEBUG_SQL ${JSON.stringify({ raw, strict, name, escaped: t.escaped, quoted })}\\n`);
+      }
       if (t.escaped && context === 'sql' && quoted) continue;
       if (context && t.safeFor?.includes(context)) continue;
       if (ref.test(strict) || ref.test(raw)) return t;
