@@ -23,12 +23,7 @@ interface Planned {
 
 function isInside(root: string, file: string): boolean {
   const rel = path.relative(root, file);
-  return (
-    rel !== '' &&
-    rel !== '..' &&
-    !rel.startsWith(`..${path.sep}`) &&
-    !path.isAbsolute(rel)
-  );
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
 function git(dir: string, ...args: string[]): string | null {
@@ -238,7 +233,12 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
   if (!inRepo) {
     for (const file of byFile.keys()) {
       const backup = `${path.resolve(root, file)}.kinga-orig`;
-      if (await fs.lstat(backup).then(() => true, () => false)) {
+      if (
+        await fs.lstat(backup).then(
+          () => true,
+          () => false,
+        )
+      ) {
         throw new UserError(
           `Refusing to overwrite existing backup ${backup}. Move it aside before applying fixes.`,
         );
@@ -273,7 +273,10 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
         );
       }
       const original = texts.get(file) ?? '';
-      const result = applyEdits(original, items.map((i) => i.edit));
+      const result = applyEdits(
+        original,
+        items.map((i) => i.edit),
+      );
       if (result.applied.length === 0) continue;
       const mode = (await fs.stat(abs)).mode;
       const tmp = `${abs}.kinga-tmp-${process.pid}`;
@@ -281,7 +284,9 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
       staged.push({ file, abs, tmp, original, mode, result });
     }
   } catch (error) {
-    await Promise.all(staged.map((item) => fs.rm(item.tmp, { force: true }).catch(() => undefined)));
+    await Promise.all(
+      staged.map((item) => fs.rm(item.tmp, { force: true }).catch(() => undefined)),
+    );
     throw error;
   }
 
