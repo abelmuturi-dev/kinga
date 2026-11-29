@@ -61,7 +61,8 @@ export const fingerprintCheck: WebCheck = {
           target: page.finalUrl,
           evidence: `Passive response fingerprints suggest: ${[...technologies].join(', ')}. Version accuracy is not guaranteed.`,
           verified: false,
-          verification: 'Inferred from public response headers and page markers; spoofed or stale markers are possible.',
+          verification:
+            'Inferred from public response headers and page markers; spoofed or stale markers are possible.',
           facts: { technologies: [...technologies].join(', ') },
         }),
       );
@@ -78,7 +79,8 @@ export const fingerprintCheck: WebCheck = {
           target: page.finalUrl,
           evidence: `Response headers suggest ${wafs.join(', ')}. This is a fingerprint, not proof that every route is protected.`,
           verified: false,
-          verification: 'Inferred from vendor-associated response headers; headers can be proxied or spoofed.',
+          verification:
+            'Inferred from vendor-associated response headers; headers can be proxied or spoofed.',
           facts: { providers: wafs.join(', ') },
         }),
       );
