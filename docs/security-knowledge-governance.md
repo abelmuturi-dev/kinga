@@ -13,6 +13,7 @@ In particular, the published TryHackMe Terms of Service restrict automated extra
 This policy applies to course pages, room/module text, lab instructions, walkthroughs, hints, flags, challenge write-ups, screenshots, platform datasets and derived payload collections. Do not use a user's platform credentials or automate access to either service.
 
 Relevant terms:
+
 - TryHackMe Terms of Service: https://tryhackme.com/legal/terms-of-use
 - TryHackMe Acceptable Use Policy: https://tryhackme.com/legal/acceptable-use-policy
 - Hack The Box Platform Rules: https://help.hackthebox.com/en/articles/12325897-hack-the-box-platform-rules
@@ -21,18 +22,19 @@ Use independently licensed or public primary sources instead. Before importing a
 
 ## 2. Preferred independent knowledge sources
 
-| Source | Appropriate use in Kinga | Important limitation |
-| --- | --- | --- |
-| OWASP Web Security Testing Guide (WSTG) | Testing methodology, evidence requirements and web/API test coverage | A test guide is not proof that a static scanner can detect a vulnerability |
-| OWASP Application Security Verification Standard (ASVS) 5.0 | Versioned security-control requirements and coverage mapping | Verification requirements need an appropriate runtime, design or code-review method |
-| OWASP Cheat Sheet Series | Actionable defensive remediation and implementation guidance | A cheat sheet does not replace framework-specific validation |
-| MITRE CWE | Weakness taxonomy, root-cause mapping and benchmark labels | Map to the narrowest supported weakness; do not infer CWE solely from a rule name |
-| MITRE ATT&CK | Enterprise adversary behaviours, technique context and defensive detection ideas | ATT&CK is not a software weakness taxonomy or a scanner coverage score |
-| NIST SSDF and related publications | Secure development lifecycle, supply-chain and verification controls | Process controls do not directly establish application exploitability |
-| Official framework and platform documentation | Exact source/sink semantics, safe APIs, version-specific behaviour | Pin versions and add regression tests for every supported framework assumption |
-| Maintained vulnerability advisories and vendor security bulletins | Affected versions, exploit prerequisites, mitigations and upgrade guidance | Verify package coordinates, version ranges and advisory provenance |
+| Source                                                            | Appropriate use in Kinga                                                         | Important limitation                                                                |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| OWASP Web Security Testing Guide (WSTG)                           | Testing methodology, evidence requirements and web/API test coverage             | A test guide is not proof that a static scanner can detect a vulnerability          |
+| OWASP Application Security Verification Standard (ASVS) 5.0       | Versioned security-control requirements and coverage mapping                     | Verification requirements need an appropriate runtime, design or code-review method |
+| OWASP Cheat Sheet Series                                          | Actionable defensive remediation and implementation guidance                     | A cheat sheet does not replace framework-specific validation                        |
+| MITRE CWE                                                         | Weakness taxonomy, root-cause mapping and benchmark labels                       | Map to the narrowest supported weakness; do not infer CWE solely from a rule name   |
+| MITRE ATT&CK                                                      | Enterprise adversary behaviours, technique context and defensive detection ideas | ATT&CK is not a software weakness taxonomy or a scanner coverage score              |
+| NIST SSDF and related publications                                | Secure development lifecycle, supply-chain and verification controls             | Process controls do not directly establish application exploitability               |
+| Official framework and platform documentation                     | Exact source/sink semantics, safe APIs, version-specific behaviour               | Pin versions and add regression tests for every supported framework assumption      |
+| Maintained vulnerability advisories and vendor security bulletins | Affected versions, exploit prerequisites, mitigations and upgrade guidance       | Verify package coordinates, version ranges and advisory provenance                  |
 
 Core starting points:
+
 - OWASP WSTG: https://owasp.org/www-project-web-security-testing-guide/
 - OWASP ASVS 5.0: https://asvs.owasp.org/
 - OWASP Cheat Sheet Series: https://cheatsheetseries.owasp.org/
@@ -65,6 +67,7 @@ A sanitizer is never universal. HTML encoding does not secure JavaScript, CSS, U
 ### A. Web applications and APIs
 
 Build source-to-sink and dynamic checks for:
+
 - SQL, NoSQL, LDAP, XPath and ORM/query-language injection.
 - Reflected, stored, DOM and context-specific XSS.
 - SSRF, redirect validation, DNS rebinding and redirect-chain validation.
@@ -83,6 +86,7 @@ Static analysis should report only what it can establish. Authorization, race, c
 Do not describe regex propagation as full data-flow analysis. Keep the current line-based PHP/Python/Java/Go/C#/Ruby pass explicitly labelled heuristic until a parser-backed engine exists.
 
 Target parser-backed, scope-aware analysis in this order:
+
 1. JavaScript/TypeScript: preserve and improve the existing TypeScript AST engine.
 2. Python: Django, Flask, FastAPI, Starlette, Tornado, SQLAlchemy and common DB-API sinks.
 3. PHP: native superglobals, Laravel, Symfony, Slim, Yii, PDO, mysqli and common templating sinks.
@@ -96,6 +100,7 @@ For each language, implement symbol/scope-aware assignment, parameter/return sum
 ### C. Enterprise networks and identity
 
 Add an opt-in, permission-scoped assessment mode for configuration and exposure review of:
+
 - DNS, HTTP(S), SSH, SMB, LDAP, Kerberos, RDP, database services and network-management protocols.
 - TLS versions, certificate validity, weak cipher configuration and trust-chain errors.
 - SMB signing and guest access, exposed shares and unsafe permissions.
@@ -111,6 +116,7 @@ Prefer read-only enumeration and configuration evidence. Never attempt credentia
 ### D. Linux, Windows, containers and cloud
 
 Add configuration checks for:
+
 - Linux sudoers, SUID/SGID, file capabilities, writable service units, cron/systemd jobs, PATH precedence, exposed secrets and unsafe mounts.
 - Windows service permissions, unquoted service paths, scheduled tasks, weak ACLs, dangerous privileges, credential storage and insecure registry/service configuration.
 - Containers: privileged mode, host mounts, capabilities, root users, exposed sockets, secrets, image provenance and runtime configuration.
@@ -127,13 +133,13 @@ Combine CVE/advisory data, CWE root cause, CISA KEV status, affected version ran
 
 Use explicit analysis levels in findings:
 
-| Level | Evidence | Permitted wording |
-| --- | --- | --- |
-| L0 | Token or pattern match | Possible unsafe construct; manual review required |
-| L1 | Intra-file variable propagation | Heuristic data-flow candidate |
-| L2 | Parser-backed, scope-aware flow | Static data-flow trace |
-| L3 | Interprocedural/cross-file flow with control-flow reasoning | Traced source-to-sink path with stated assumptions |
-| L4 | Runtime validation in an isolated, authorised target | Dynamically reproduced in the tested environment |
+| Level | Evidence                                                    | Permitted wording                                  |
+| ----- | ----------------------------------------------------------- | -------------------------------------------------- |
+| L0    | Token or pattern match                                      | Possible unsafe construct; manual review required  |
+| L1    | Intra-file variable propagation                             | Heuristic data-flow candidate                      |
+| L2    | Parser-backed, scope-aware flow                             | Static data-flow trace                             |
+| L3    | Interprocedural/cross-file flow with control-flow reasoning | Traced source-to-sink path with stated assumptions |
+| L4    | Runtime validation in an isolated, authorised target        | Dynamically reproduced in the tested environment   |
 
 Never label L0-L3 as exploited or verified. Runtime verification applies only to the exact tested target and request; it must not be generalized to other versions or deployments.
 
@@ -160,6 +166,7 @@ Default scans must be passive or read-only. Active probes must require explicit 
 ## 8. Current implementation truth
 
 As of this review:
+
 - JavaScript/TypeScript have the AST-assisted taint engine.
 - PHP, Python, Java, Go, C# and Ruby are currently handled by a line-oriented heuristic pass, not full parser-backed data-flow analysis.
 - The web scanner has HTTP, headers, cookies, session and authenticated scan capabilities, but static code analysis cannot prove all runtime authorization, business-logic, race or protocol flaws.
