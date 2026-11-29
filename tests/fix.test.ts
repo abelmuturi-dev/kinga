@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run } from '../src/cli.js';
+import { FIX_FILE_OPS } from '../src/commands/fix.js';
 import {
   applyEdits,
   fixableRules,
@@ -213,9 +214,9 @@ describe('kinga fix', () => {
   });
 
   it('cleans staged files and leaves sources unchanged when a staging write is interrupted', async () => {
-    const originalWrite = fsPromises.writeFile.bind(fsPromises);
+    const originalWrite = FIX_FILE_OPS.writeFile.bind(FIX_FILE_OPS);
     let stagedWrites = 0;
-    const spy = vi.spyOn(fsPromises, 'writeFile').mockImplementation(async (file, data, options) => {
+    const spy = vi.spyOn(FIX_FILE_OPS, 'writeFile').mockImplementation(async (file, data, options) => {
       if (String(file).includes('.kinga-tmp-') && ++stagedWrites === 2) {
         throw new Error('simulated interrupted staging write');
       }
@@ -234,9 +235,9 @@ describe('kinga fix', () => {
   });
 
   it('preserves a recovery copy when a multi-file rollback itself fails', async () => {
-    const originalRename = fsPromises.rename.bind(fsPromises);
+    const originalRename = FIX_FILE_OPS.rename.bind(FIX_FILE_OPS);
     let stagedRenames = 0;
-    const spy = vi.spyOn(fsPromises, 'rename').mockImplementation(async (oldPath, newPath) => {
+    const spy = vi.spyOn(FIX_FILE_OPS, 'rename').mockImplementation(async (oldPath, newPath) => {
       if (String(oldPath).includes('.kinga-tmp-') && ++stagedRenames === 2) {
         throw new Error('simulated second-file rename failure');
       }
