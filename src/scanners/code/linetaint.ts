@@ -208,7 +208,7 @@ const PHP: Lang = {
 
 const PY: Lang = {
   source:
-    /\brequest\.(?:args|form|values|json|data|cookies|headers|files|GET|POST|query_params|get_json)\b|\binput\s*\(|\bsys\.argv\b|\bself\.get_argument\s*\(|\bself\.request\.(?:arguments|body|query)/,
+    /\brequest\.(?:args|form|values|json|data|cookies|headers|files|GET|POST|query_params|path_params|view_args|environ|get_json|path|url)\b|\b(?:request|self\.request)\.(?:META|COOKIES|FILES|GET|POST)\b|\binput\s*\(|\bsys\.argv\b|\bself\.get_(?:argument|query_argument|body_argument)\s*\(|\bself\.request\.(?:arguments|body|query)/,
   assign: /^\s*(\w+)\s*(\+?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\b${n}\\b`),
   strong: /\b(?:int|float|bool|len|uuid\.UUID)\s*\((?:[^()]|\([^()]*\))*\)/g,
