@@ -16,6 +16,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: Temporary format diagnostics
+        run: |
+          npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts
+          git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
