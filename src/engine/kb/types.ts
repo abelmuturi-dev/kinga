@@ -39,6 +39,11 @@ export function ex(
 
 const MDN = 'https://developer.mozilla.org/en-US/docs/Web/Security';
 export const REF = {
+  asvs: 'https://asvs.owasp.org/',
+  wstg: 'https://owasp.org/www-project-web-security-testing-guide/',
+  attack: 'https://attack.mitre.org/',
+  ssdf: 'https://csrc.nist.gov/Projects/ssdf',
+  kev: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
   owasp: (path: string): string => `https://cheatsheetseries.owasp.org/cheatsheets/${path}.html`,
   cwe: (n: number): string => `https://cwe.mitre.org/data/definitions/${n}.html`,
   mdn: (path: string): string => `https://developer.mozilla.org/en-US/docs/${path}`,
