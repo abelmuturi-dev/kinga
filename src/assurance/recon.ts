@@ -65,7 +65,13 @@ function scanPort(
       if (settled) return;
       settled = true;
       socket.destroy();
-      const clean = banner.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').trim();
+      const clean = [...banner]
+        .filter((character) => {
+          const code = character.charCodeAt(0);
+          return code >= 32 && code !== 127;
+        })
+        .join('')
+        .trim();
       resolve({
         port,
         state,
