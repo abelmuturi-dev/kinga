@@ -31,13 +31,13 @@ The repository's CI also runs Kinga against its own source and audits production
 ### KNG-SEC-01 — Custom-rule regular-expression denial of service
 
 **Severity:** Medium  
-**Location:** `src/core/config.ts` — `parseCustomRule`
+**Location:** `src/core/config.ts` — `parseCustomRule`; `src/core/safe-regex.ts`
 
-Custom rule patterns are compiled as native JavaScript regular expressions and then evaluated against scanned source. There is no pattern-length limit, complexity check or execution timeout. A malicious or accidentally pathological project configuration can therefore consume excessive CPU during a scan.
+Custom rule patterns are now compiled with `re2js` (a pure-JavaScript RE2 implementation) instead of the native backtracking engine. Both the finding pattern and optional file selector use the same safe compiler. Pattern length is capped at 256 characters; global/sticky/stateful flags are rejected. RE2's syntax intentionally rejects backreferences and look-ahead assertions rather than falling back to native `RegExp`. Matching is linear in input length, avoiding catastrophic backtracking. Source lines remain capped at 2,000 characters by the scanner.
 
-**Recommendation:** Prefer a linear-time engine such as RE2 for user-supplied rules. Until then, impose strict pattern-length and complexity limits, reject nested ambiguous quantifiers, and clearly mark custom rules as trusted configuration.
+**Verification required:** adversarial tests cover nested-quantifier input, unsupported backtracking-only syntax, pattern-size limits, and file-selector handling. This does not replace an independent audit of the regex library or broader resource controls.
 
-**Status:** Open.
+**Status:** Implemented; awaiting CI verification.
 
 ### KNG-SEC-02 — Output and baseline writes follow filesystem links
 
@@ -74,7 +74,7 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 
 ## Verification evidence
 
-**Verified CI run:** [46251277897](https://github.com/abelmuturi-dev/kinga/actions/runs/46250278168) on commit `ae02b4e7e1c1991265853e7123f7ebbb8770aed3`.
+**Previously verified CI run:** [46251437678](https://github.com/abelmuturi-dev/kinga/actions/runs/46251437678). The current ReDoS hardening change requires a new successful CI run before this review can be marked verified.
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
 - 200 tests across 22 test files passed.
