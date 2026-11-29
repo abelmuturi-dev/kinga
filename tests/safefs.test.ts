@@ -35,15 +35,21 @@ describe('atomic safe output writes', () => {
     const linked = path.join(root, 'linked');
     await mkdir(outside);
     await symlink(outside, linked, 'dir');
-    await expect(writeFileAtomic(path.join(linked, 'report.txt'), 'data')).rejects.toBeInstanceOf(UnsafePathError);
-    await expect(readFile(path.join(outside, 'report.txt'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(writeFileAtomic(path.join(linked, 'report.txt'), 'data')).rejects.toBeInstanceOf(
+      UnsafePathError,
+    );
+    await expect(readFile(path.join(outside, 'report.txt'), 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
   });
 
   it('uses exclusive publication when creating a new file', async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'kinga-safe-write-'));
     const file = path.join(root, 'new.json');
     await writeFileAtomic(file, 'first', { mustExist: false });
-    await expect(writeFileAtomic(file, 'second', { mustExist: false })).rejects.toMatchObject({ code: 'EEXIST' });
+    await expect(writeFileAtomic(file, 'second', { mustExist: false })).rejects.toMatchObject({
+      code: 'EEXIST',
+    });
     expect(await readFile(file, 'utf8')).toBe('first');
   });
 
@@ -59,3 +65,4 @@ describe('atomic safe output writes', () => {
     expect(['one', 'two']).toContain(await readFile(file, 'utf8'));
   });
 });
+ÛMº×]½O]9×vï¹ã
