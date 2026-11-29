@@ -46,7 +46,7 @@ describe('PHP taint', () => {
     expect(classes(php, 'a.php')).toEqual(['sql@4']);
 
     const weakSqlEscape =
-      '<?php\\n$id = addslashes($_GET["id"]);\\n$q = "SELECT * FROM users WHERE id = \'" . $id . "\'";\\nmysqli_query($conn, $q);';
+      '<?php\n$id = addslashes($_GET["id"]);\n$q = "SELECT * FROM users WHERE id = \'" . $id . "\'";\nmysqli_query($conn, $q);';
     expect(classes(weakSqlEscape, 'a.php')).toEqual(['sql@4']);
 
     const shellSafe =
