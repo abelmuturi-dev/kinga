@@ -309,15 +309,21 @@ const PY: Lang = {
   htmlVar: /^(?:html|output|out|content|body|message|msg|response|page)$/i,
 };
 
-
 /** Conservative intra-method assignment tracking for Java, Go, C# and Ruby. */
 function extraLanguage(
-  source: RegExp, assign: RegExp, varRef: (name: string) => RegExp,
-  sinks: Sink[], functionStart: RegExp, comment: RegExp,
+  source: RegExp,
+  assign: RegExp,
+  varRef: (name: string) => RegExp,
+  sinks: Sink[],
+  functionStart: RegExp,
+  comment: RegExp,
 ): Lang {
   return {
-    source, assign, varRef,
-    strong: /\b(?:Integer\.parseInt|Long\.parseLong|Double\.parseDouble|strconv\.Atoi|strconv\.ParseInt|Convert\.ToInt32|Convert\.ToInt64|int|Integer|Long|Float|Double)\s*\((?:[^()]|\([^()]*\))*\)/g,
+    source,
+    assign,
+    varRef,
+    strong:
+      /\b(?:Integer\.parseInt|Long\.parseLong|Double\.parseDouble|strconv\.Atoi|strconv\.ParseInt|Convert\.ToInt32|Convert\.ToInt64|int|Integer|Long|Float|Double)\s*\((?:[^()]|\([^()]*\))*\)/g,
     escape: null,
     safeByContext: {
       xss: /\b(?:HtmlUtils\.htmlEscape|HtmlEncoder\.Default\.Encode|template\.HTMLEscapeString|ERB::Util\.html_escape|CGI\.escapeHTML)\s*\((?:[^()]|\([^()]*\))*\)/,
@@ -325,28 +331,89 @@ function extraLanguage(
       path: /\b(?:Path\.GetFileName|filepath\.Base|File\.basename)\s*\((?:[^()]|\([^()]*\))*\)/,
     },
     passThrough: new Set([
-      'toString', 'trim', 'strip', 'lower', 'upper', 'replace', 'format', 'join',
-      'split', 'substring', 'concat', 'get', 'getParameter', 'getHeader', 'getQueryString',
-      'getPathInfo', 'getCookies', 'getReader', 'getInputStream', 'Query', 'Form',
-      'Header', 'Get', 'PathValue', 'FormValue', 'PostFormValue', 'basename',
-      'escapeHTML', 'htmlEscape', 'HTMLEscapeString', 'Atoi', 'ParseInt',
+      'toString',
+      'trim',
+      'strip',
+      'lower',
+      'upper',
+      'replace',
+      'format',
+      'join',
+      'split',
+      'substring',
+      'concat',
+      'get',
+      'getParameter',
+      'getHeader',
+      'getQueryString',
+      'getPathInfo',
+      'getCookies',
+      'getReader',
+      'getInputStream',
+      'Query',
+      'Form',
+      'Header',
+      'Get',
+      'PathValue',
+      'FormValue',
+      'PostFormValue',
+      'basename',
+      'escapeHTML',
+      'htmlEscape',
+      'HTMLEscapeString',
+      'Atoi',
+      'ParseInt',
     ]),
-    sinks, functionStart, comment,
+    sinks,
+    functionStart,
+    comment,
     htmlVar: /^(?:html|output|out|content|body|response)$/i,
   };
 }
 const JAVA: Lang = extraLanguage(
   /\b(?:request|httpRequest|servletRequest)\.(?:getParameter|getHeader|getQueryString|getPathInfo|getCookies|getInputStream|getReader)\s*\(|\b(?:request|httpRequest)\.(?:getParameterMap|getParameterNames)\s*\(/,
   /^\s*(?:(?:final|var|String|Object|int|long|boolean|double|float|char|byte|short|Path|File|URI|URL)\s+)?([A-Za-z_$][\w$]*)\s*(\+?=)\s*(.*)$/,
-  (n) => new RegExp("\\b" + n + "\\b"),
+  (n) => new RegExp('\\b' + n + '\\b'),
   [
-    { cls: 'sql', pattern: /\b\w+\.(?:executeQuery|executeUpdate|execute|query|queryForObject|update|prepareStatement)\s*\(/, name: 'JDBC query', arg: 0 },
-    { cls: 'command', pattern: /\bRuntime\.getRuntime\s*\(\s*\)\s*\.exec\s*\(/, name: 'Runtime.exec', arg: 0 },
+    {
+      cls: 'sql',
+      pattern:
+        /\b\w+\.(?:executeQuery|executeUpdate|execute|query|queryForObject|update|prepareStatement)\s*\(/,
+      name: 'JDBC query',
+      arg: 0,
+    },
+    {
+      cls: 'command',
+      pattern: /\bRuntime\.getRuntime\s*\(\s*\)\s*\.exec\s*\(/,
+      name: 'Runtime.exec',
+      arg: 0,
+    },
     { cls: 'command', pattern: /\bnew\s+ProcessBuilder\s*\(/, name: 'ProcessBuilder', arg: 0 },
-    { cls: 'code', pattern: /\b(?:engine|scriptEngine)\.eval\s*\(/i, name: 'ScriptEngine.eval', arg: 0 },
-    { cls: 'path', pattern: /\b(?:Files\.(?:readString|readAllBytes|write|newInputStream|newOutputStream|delete|deleteIfExists)|new\s+File(?:InputStream|OutputStream)?)\s*\(/, name: 'file operation', arg: 0 },
-    { cls: 'ssrf', pattern: /\b(?:new\s+URL|RestTemplate\.(?:getForObject|postForObject|exchange))\s*\(/, name: 'outbound request', arg: 0 },
-    { cls: 'xss', pattern: /\b(?:response\.)?getWriter\s*\(\s*\)\s*\.\s*(?:write|print)\s*\(/, name: 'response writer', arg: 0 },
+    {
+      cls: 'code',
+      pattern: /\b(?:engine|scriptEngine)\.eval\s*\(/i,
+      name: 'ScriptEngine.eval',
+      arg: 0,
+    },
+    {
+      cls: 'path',
+      pattern:
+        /\b(?:Files\.(?:readString|readAllBytes|write|newInputStream|newOutputStream|delete|deleteIfExists)|new\s+File(?:InputStream|OutputStream)?)\s*\(/,
+      name: 'file operation',
+      arg: 0,
+    },
+    {
+      cls: 'ssrf',
+      pattern: /\b(?:new\s+URL|RestTemplate\.(?:getForObject|postForObject|exchange))\s*\(/,
+      name: 'outbound request',
+      arg: 0,
+    },
+    {
+      cls: 'xss',
+      pattern: /\b(?:response\.)?getWriter\s*\(\s*\)\s*\.\s*(?:write|print)\s*\(/,
+      name: 'response writer',
+      arg: 0,
+    },
   ],
   /^\s*(?:(?:public|private|protected|static|final|synchronized|abstract|native)\s+)*(?:[\w<>\x5B\x5D,.?]+\s+)+\w+\s*\(/,
   /^\s*(?:\/\/|\/\*|\*|$)/,
@@ -354,12 +421,33 @@ const JAVA: Lang = extraLanguage(
 const GO: Lang = extraLanguage(
   /\b(?:r|req)\.(?:URL\.Query|FormValue|PostFormValue|PathValue|Header\.Get|Body)\b|\b(?:r|req)\.(?:Form|PostForm|URL\.RawQuery)\b|\bos\.Args\b/,
   /^\s*(?:(?:var)\s+)?([A-Za-z_]\w*)\s*(:=|\+?=)\s*(.*)$/,
-  (n) => new RegExp("\\b" + n + "\\b"),
+  (n) => new RegExp('\\b' + n + '\\b'),
   [
-    { cls: 'sql', pattern: /\b(?:db|tx|stmt|s)\.(?:Exec|ExecContext|Query|QueryContext|QueryRow|QueryRowContext|Prepare|PrepareContext)\s*\(/, name: 'database query', arg: 0 },
-    { cls: 'command', pattern: /\bexec\.Command\s*\(\s*["'](?:sh|bash|cmd|powershell)["']\s*,\s*["']-c["']\s*,?/, name: 'exec.Command shell -c' },
-    { cls: 'path', pattern: /\b(?:os\.(?:Open|ReadFile|WriteFile|Create|Remove|Rename)|ioutil\.(?:ReadFile|WriteFile))\s*\(/, name: 'file operation', arg: 0 },
-    { cls: 'ssrf', pattern: /\b(?:http\.(?:Get|Post|NewRequest)|client\.(?:Get|Post|Do))\s*\(/, name: 'HTTP request', arg: 0 },
+    {
+      cls: 'sql',
+      pattern:
+        /\b(?:db|tx|stmt|s)\.(?:Exec|ExecContext|Query|QueryContext|QueryRow|QueryRowContext|Prepare|PrepareContext)\s*\(/,
+      name: 'database query',
+      arg: 0,
+    },
+    {
+      cls: 'command',
+      pattern: /\bexec\.Command\s*\(\s*["'](?:sh|bash|cmd|powershell)["']\s*,\s*["']-c["']\s*,?/,
+      name: 'exec.Command shell -c',
+    },
+    {
+      cls: 'path',
+      pattern:
+        /\b(?:os\.(?:Open|ReadFile|WriteFile|Create|Remove|Rename)|ioutil\.(?:ReadFile|WriteFile))\s*\(/,
+      name: 'file operation',
+      arg: 0,
+    },
+    {
+      cls: 'ssrf',
+      pattern: /\b(?:http\.(?:Get|Post|NewRequest)|client\.(?:Get|Post|Do))\s*\(/,
+      name: 'HTTP request',
+      arg: 0,
+    },
     { cls: 'xss', pattern: /\bfmt\.Fprintf\s*\(/, name: 'fmt.Fprintf', arg: 1 },
   ],
   /^\s*func\s+(?:\([^)]*\)\s*)?\w+\s*\(/,
@@ -368,14 +456,42 @@ const GO: Lang = extraLanguage(
 const CSHARP: Lang = extraLanguage(
   /\b(?:HttpContext\.)?Request\.(?:Query|Form|Headers|Cookies|Path|QueryString|Body)\b|\bRequest\.(?:Unvalidated|Params)\b|\bConsole\.ReadLine\s*\(|\bargs\s*\[/,
   /^\s*(?:(?:const|readonly|var|string|object|int|long|bool|double|float|decimal|Guid|Uri|FileInfo|Path)\s+)?([A-Za-z_]\w*)\s*(\+?=)\s*(.*)$/,
-  (n) => new RegExp("\\b" + n + "\\b"),
+  (n) => new RegExp('\\b' + n + '\\b'),
   [
-    { cls: 'sql', pattern: /\b(?:new\s+SqlCommand|ExecuteSqlRaw|FromSqlRaw|ExecuteReader|ExecuteNonQuery|ExecuteScalar)\s*\(/, name: 'ADO.NET / EF raw SQL', arg: 0 },
+    {
+      cls: 'sql',
+      pattern:
+        /\b(?:new\s+SqlCommand|ExecuteSqlRaw|FromSqlRaw|ExecuteReader|ExecuteNonQuery|ExecuteScalar)\s*\(/,
+      name: 'ADO.NET / EF raw SQL',
+      arg: 0,
+    },
     { cls: 'command', pattern: /\bProcess\.Start\s*\(/, name: 'Process.Start', arg: 1 },
-    { cls: 'code', pattern: /\b(?:CSharpScript|ScriptEngine)\.EvaluateAsync?\s*\(/, name: 'dynamic evaluation', arg: 0 },
-    { cls: 'path', pattern: /\bFile\.(?:ReadAllText|ReadAllBytes|WriteAllText|WriteAllBytes|Open|Delete|Move|Copy)\s*\(|\bnew\s+FileStream\s*\(/, name: 'file operation', arg: 0 },
-    { cls: 'ssrf', pattern: /\b(?:HttpClient|httpClient)\.(?:GetAsync|PostAsync|PutAsync|SendAsync)\s*\(|\bWebRequest\.Create\s*\(/, name: 'HTTP request', arg: 0 },
-    { cls: 'xss', pattern: /\b(?:Html\.Raw|Response\.Write|WriteAsync)\s*\(/, name: 'raw HTML response', arg: 0 },
+    {
+      cls: 'code',
+      pattern: /\b(?:CSharpScript|ScriptEngine)\.EvaluateAsync?\s*\(/,
+      name: 'dynamic evaluation',
+      arg: 0,
+    },
+    {
+      cls: 'path',
+      pattern:
+        /\bFile\.(?:ReadAllText|ReadAllBytes|WriteAllText|WriteAllBytes|Open|Delete|Move|Copy)\s*\(|\bnew\s+FileStream\s*\(/,
+      name: 'file operation',
+      arg: 0,
+    },
+    {
+      cls: 'ssrf',
+      pattern:
+        /\b(?:HttpClient|httpClient)\.(?:GetAsync|PostAsync|PutAsync|SendAsync)\s*\(|\bWebRequest\.Create\s*\(/,
+      name: 'HTTP request',
+      arg: 0,
+    },
+    {
+      cls: 'xss',
+      pattern: /\b(?:Html\.Raw|Response\.Write|WriteAsync)\s*\(/,
+      name: 'raw HTML response',
+      arg: 0,
+    },
     { cls: 'redirect', pattern: /\b(?:Redirect|LocalRedirect)\s*\(/, name: 'redirect', arg: 0 },
   ],
   /^\s*(?:(?:public|private|protected|internal|static|async|virtual|override|sealed)\s+)*(?:[\w<>\x5B\x5D,.?]+\s+)+\w+\s*\(/,
@@ -384,14 +500,33 @@ const CSHARP: Lang = extraLanguage(
 const RUBY: Lang = extraLanguage(
   /\bparams\s*\[|\brequest\.(?:params|query_parameters|request_parameters|headers|body)\b|\b(?:ARGV|ENV)\b|\bgets\b/,
   /^\s*(@?[A-Za-z_]\w*)\s*(\+?=)\s*(.*)$/,
-  (n) => new RegExp("(?:^|[^\\w])" + n + "\\b"),
+  (n) => new RegExp('(?:^|[^\\w])' + n + '\\b'),
   [
-    { cls: 'sql', pattern: /\b(?:where|find_by_sql|execute|exec_query|select_all)\s*\(/, name: 'ActiveRecord raw query', arg: 0 },
+    {
+      cls: 'sql',
+      pattern: /\b(?:where|find_by_sql|execute|exec_query|select_all)\s*\(/,
+      name: 'ActiveRecord raw query',
+      arg: 0,
+    },
     { cls: 'command', pattern: /\b(?:system|exec|spawn)\s*\(/, name: 'shell command', arg: 0 },
     { cls: 'code', pattern: /\b(?:eval|instance_eval|class_eval)\s*\(/, name: 'Ruby eval', arg: 0 },
-    { cls: 'path', pattern: /\b(?:File\.(?:read|write|open|delete|unlink)|IO\.read|send_file)\s*\(/, name: 'file operation', arg: 0 },
-    { cls: 'ssrf', pattern: /\b(?:Net::HTTP\.(?:get|post|start)|URI\.open|open)\s*\(/, name: 'outbound request', arg: 0 },
-    { cls: 'xss', pattern: /(?:\braw\s*\(|\bhtml_safe\b|\brender\s+inline:)/, name: 'raw HTML output' },
+    {
+      cls: 'path',
+      pattern: /\b(?:File\.(?:read|write|open|delete|unlink)|IO\.read|send_file)\s*\(/,
+      name: 'file operation',
+      arg: 0,
+    },
+    {
+      cls: 'ssrf',
+      pattern: /\b(?:Net::HTTP\.(?:get|post|start)|URI\.open|open)\s*\(/,
+      name: 'outbound request',
+      arg: 0,
+    },
+    {
+      cls: 'xss',
+      pattern: /(?:\braw\s*\(|\bhtml_safe\b|\brender\s+inline:)/,
+      name: 'raw HTML output',
+    },
     { cls: 'redirect', pattern: /\bredirect_to\s+/, name: 'redirect_to' },
   ],
   /^\s*def\s+(?:self\.)?\w+/,
@@ -623,4 +758,3 @@ export function analyseLineTaint(text: string, fileName: string): LineTaintFlow[
   if (/\.cs$/i.test(fileName)) return analyse(text, CSHARP, false);
   if (/\.rb$/i.test(fileName)) return analyse(text, RUBY, false);
   return [];
-}
