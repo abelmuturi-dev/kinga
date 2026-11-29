@@ -59,9 +59,13 @@ function scanPort(
     const socket = createConnection({ host: address, family, port });
     let settled = false;
     let banner = '';
+    let connectTimer: NodeJS.Timeout | undefined;
+    let bannerTimer: NodeJS.Timeout | undefined;
     const finish = (state: 'open' | 'closed' | 'filtered'): void => {
       if (settled) return;
       settled = true;
+      if (connectTimer) clearTimeout(connectTimer);
+      if (bannerTimer) clearTimeout(bannerTimer);
       socket.destroy();
       const clean = [...banner]
         .filter((character) => {
@@ -76,16 +80,16 @@ function scanPort(
         ...(state === 'open' && clean ? { banner: clean.slice(0, 160) } : {}),
       });
     };
-    socket.setTimeout(timeoutMs);
+    connectTimer = setTimeout(() => finish('filtered'), timeoutMs);
     socket.once('connect', () => {
+      if (connectTimer) clearTimeout(connectTimer);
       // Read-only banner collection: Kinga sends no protocol payloads.
-      setTimeout(() => finish('open'), 250);
+      bannerTimer = setTimeout(() => finish('open'), 250);
     });
     socket.on('data', (chunk: Buffer) => {
       if (banner.length < 512) banner += chunk.toString('utf8').slice(0, 512 - banner.length);
       if (banner.length >= 160) finish('open');
     });
-    socket.once('timeout', () => finish('filtered'));
     socket.once('error', (error: NodeJS.ErrnoException) =>
       finish(error.code === 'ECONNREFUSED' ? 'closed' : 'filtered'),
     );
