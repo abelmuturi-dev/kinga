@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -195,6 +195,19 @@ describe('kinga fix', () => {
     expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
     expect(await readFile(source, 'utf8')).toContain('verify=False');
     expect(await readFile(backup, 'utf8')).toBe('previous backup');
+  });
+
+  it('does not follow a pre-existing temporary-file symlink during apply', async () => {
+    const source = path.join(dir, 'src', 'client.py');
+    const outside = path.join(os.tmpdir(), `kinga-outside-${process.pid}-${Date.now()}`);
+    const temporary = `${source}.kinga-tmp-${process.pid}`;
+    await writeFile(outside, 'must remain unchanged');
+    await symlink(outside, temporary);
+    const { ctx } = fakeContext(dir);
+    expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
+    expect(await readFile(outside, 'utf8')).toBe('must remain unchanged');
+    expect(await readFile(source, 'utf8')).toContain('verify=False');
+    await rm(outside, { force: true });
   });
 
   it('refuses to edit files with uncommitted changes in a git repository', async () => {
