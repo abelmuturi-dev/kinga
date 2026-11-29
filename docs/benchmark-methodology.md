@@ -39,7 +39,6 @@ are reported as unevaluated, 222 findings fall in unlabelled files and were not 
 logic flaws (redirect allow-list bypasses, CSRF, crypto semantics) are mostly missed. One known
 false positive: `dvwa:exec:impossible`. Do not present these figures as independent validation.
 
-
 ## Automated pinned-corpus CI
 
 The CI workflow now builds Kinga, fetches the exact commits in `benchmark/corpus.pins.json`,
@@ -82,3 +81,4 @@ high-severity disputed decision.
   unevaluated, not true negatives.
 - The two corpora must be described as a pinned development benchmark, not an independent
   third-party certification or a statistically representative efficacy study.
+=== FORMAT OUTPUT: docs/portswigger-knowledge-map.md ===
