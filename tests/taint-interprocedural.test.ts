@@ -19,6 +19,13 @@ describe('taint: within one function', () => {
     expect(flows.map((f) => f.class)).toEqual(['redirect']);
   });
 
+  it('does not assume an arbitrary tagged template is parameterised', () => {
+    const flows = analyseTaint(
+      'function h(req, db, tag) { db.query(tag`SELECT * FROM users WHERE id = ${req.query.id}`); }',
+    );
+    expect(flows.map((f) => f.class)).toContain('sql');
+  });
+
   it('does not report values passed only as bound parameters', () => {
     const flows = analyseTaint(
       'function h(req, db) { db.query("SELECT * FROM t WHERE id = ?", [req.params.id]); }',
