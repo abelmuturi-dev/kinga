@@ -77,6 +77,40 @@ describe('web scan', () => {
     });
   });
 
+  it('fingerprints technologies and WAF headers and performs bounded non-destructive injection probes', async () => {
+    const seen: string[] = [];
+    await withServer(
+      (req, res) => {
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        seen.push(url.pathname + url.search);
+        const q = url.searchParams.get('q') ?? '';
+        res.setHeader('content-type', 'text/html');
+        res.setHeader('server', 'nginx');
+        res.setHeader('cf-ray', 'test-ray-id');
+        if (q.includes("'"))
+          return void res.end('<html>SQLSTATE[42000]: syntax error</html>');
+        if (q.includes('<svg/onload=alert(1)>'))
+          return void res.end(`<html><body>${q}</body></html>`);
+        res.end('<html><body>application</body></html>');
+      },
+      async (url) => {
+        const r = await scan({
+          ...base,
+          webTargets: [`${url}?q=hello`],
+          web: { level: 'active', delayMs: 0, maxRequests: 40 },
+        });
+        const rules = r.findings.map((f) => f.rule);
+        expect(rules).toContain('WEB-TEC-001');
+        expect(rules).toContain('WEB-WAF-001');
+        expect(rules).toContain('WEB-XSS-001');
+        expect(rules).toContain('WEB-SQL-001');
+        expect(seen.some((p) => p.includes('kinga-xss-'))).toBe(true);
+        expect(seen.some((p) => p.includes("q=hello%27"))).toBe(true);
+        expect(JSON.stringify(r)).not.toContain('alert(1)');
+      },
+    );
+  });
+
   it('does not report exposure when a catch-all page answers every path', async () => {
     await withServer(
       (_q, res) => {
