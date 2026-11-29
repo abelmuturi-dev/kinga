@@ -74,15 +74,26 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 
 ## Verification evidence
 
-The CI run associated with this review should be used as the authoritative record for:
+**Verified CI run:** [46250278168](https://github.com/abelmuturi-dev/kinga/actions/runs/46250278168) on commit `e043395728fbca897c05d0688e9d4ffa1a067334`.
 
-- Node.js 22.13 and 24 format, lint, type-check and test results.
-- Production dependency audit.
-- TypeScript build.
-- Kinga self-scan.
-- Pinned Juice Shop and DVWA source-corpus benchmark artifact.
+- Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
+- 199 tests across 22 test files passed.
+- Production dependency audit reported zero vulnerabilities.
+- TypeScript build passed on both Node versions.
+- Kinga's self-scan reported zero findings.
+- The pinned Juice Shop/DVWA corpus job passed and uploaded artifact `15306055635`.
 
-Do not treat a passing self-scan as proof that Kinga has no vulnerabilities. Do not publish corpus precision/recall as independently adjudicated until the artifact's findings and labelled misses have been manually reviewed and recorded in `benchmark/adjudication-template.csv`.
+The pinned corpus scored 74 units: 53 true positives, 1 false positive, 0 false negatives and
+20 true negatives (98.15% precision, 100% recall and 99.07% F1). A further 110 units were
+unevaluated and 236 findings were in unlabelled source locations. The one false alarm is
+`dvwa:exec:impossible`; see the [benchmark report](../benchmark/results/2026-11-29.md).
+
+Reviewed initial misses, safe variants, exclusions and the remaining false positive are recorded
+in `benchmark/adjudication.csv`. The Juice Shop XSS variant with unverified rendering context
+remains unresolved and is excluded from scoring.
+
+Do not treat a passing self-scan as proof that Kinga has no vulnerabilities. The corpus figures
+are development-set measurements, not independent production accuracy claims.
 
 ## Review limitations
 
