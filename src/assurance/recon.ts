@@ -42,9 +42,7 @@ function validateDomain(input: string): string {
   const domain = input.trim().toLowerCase().replace(/\.$/, '');
   if (
     domain.length > 253 ||
-    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(
-      domain,
-    )
+    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)
   ) {
     throw new Error('Use a fully-qualified DNS name, not a URL or IP address.');
   }
