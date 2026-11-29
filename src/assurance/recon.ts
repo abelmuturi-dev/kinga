@@ -97,7 +97,7 @@ export async function runAuthorizedRecon(
   options: ReconOptions,
 ): Promise<ReconReport> {
   if (!options.authorized) {
-    throw new Error('Network reconnaissance requires --authorized confirmation of ownership or written permission.');
+    throw new Error('Recon requires --authorized ownership or written permission.');
   }
   if (options.allowPrivateNetwork && !options.authorized) {
     throw new Error('--allow-private-network requires --authorized.');
@@ -134,7 +134,7 @@ export async function runAuthorizedRecon(
     notes: [
       ...notes,
       'Subdomain results cover a small built-in wordlist, not exhaustive enumeration.',
-      'Port checks use TCP connect only; no exploit payloads or service authentication are attempted.',
+      'TCP connect only; no exploit payloads or service authentication.',
       'Banners are optional and may be absent even when a port is open.',
     ],
   };
