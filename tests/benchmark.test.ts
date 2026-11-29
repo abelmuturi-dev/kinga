@@ -22,6 +22,18 @@ describe('benchmark metrics', () => {
     expect(result.f1).toBe(0.5);
   });
 
+  it('uses the complete inferred rule universe for every case', () => {
+    const result = evaluateBenchmark([
+      { id: 'first', expectedRules: ['A'], actualRules: ['A', 'B'] },
+      { id: 'second', expectedRules: ['B'], actualRules: [] },
+    ]);
+    expect(result.truePositives).toBe(1);
+    expect(result.falsePositives).toBe(1);
+    expect(result.falseNegatives).toBe(1);
+    expect(result.precision).toBe(0.5);
+    expect(result.recall).toBe(0.5);
+  });
+
   it('rejects duplicate fixture IDs', () => {
     expect(() =>
       evaluateBenchmark([
