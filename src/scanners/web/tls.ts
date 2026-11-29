@@ -40,7 +40,12 @@ function hostMatchesName(host: string, name: string): boolean {
   return false;
 }
 
-export function probeTls(host: string, port: number, timeoutMs: number, lookup?: LookupFunction): Promise<TlsInfo | Error> {
+export function probeTls(
+  host: string,
+  port: number,
+  timeoutMs: number,
+  lookup?: LookupFunction,
+): Promise<TlsInfo | Error> {
   return new Promise((resolve) => {
     let settled = false;
     const finish = (value: TlsInfo | Error): void => {
