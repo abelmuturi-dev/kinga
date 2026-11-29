@@ -170,7 +170,7 @@ export class HttpClient {
     const session = this.options.session;
     if (!session || !session.appliesTo(url)) return {};
     const out: Record<string, string> = Object.fromEntries(session.headers);
-    const cookie = session.cookieHeader();
+    const cookie = session.cookieHeader(url);
     if (cookie) out['cookie'] = cookie;
     return out;
   }
@@ -260,7 +260,7 @@ export class HttpClient {
               headerMap.set(name.toLowerCase(), Array.isArray(value) ? value : [String(value)]);
             }
             if (this.options.session?.appliesTo(parsed))
-              this.options.session.ingest(headerMap.get('set-cookie') ?? []);
+              this.options.session.ingest(headerMap.get('set-cookie') ?? [], parsed);
             done({
               url,
               finalUrl: url,
