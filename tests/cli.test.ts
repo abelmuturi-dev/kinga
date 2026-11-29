@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { run } from '../src/cli.js';
+import { createStyler } from '../src/ui/ansi.js';
 import { fakeContext } from './helpers/ctx.js';
 
 let dir: string;
@@ -27,6 +28,16 @@ describe('cli', () => {
     const { ctx, err } = fakeContext(dir);
     expect(await run(['web', 'http://192.168.1.10', '--allow-private-network'], ctx)).toBe(2);
     expect(err.join('\\n')).toContain('--allow-private-network also requires --authorized');
+  });
+
+  it('prints the branded banner to stderr on interactive terminals', async () => {
+    const { ctx, out, err } = fakeContext(dir);
+    ctx.stdoutIsTTY = true;
+    ctx.style = createStyler(true);
+    expect(await run([], ctx)).toBe(0);
+    expect(err.join('\\n')).toContain('DEFENSIVE SECURITY WORKBENCH');
+    expect(err.join('\\n')).toContain('\\u001b[');
+    expect(out.join('\\n')).toContain('kinga scan');
   });
 
   it('suggests a command for a typo and exits 2', async () => {
