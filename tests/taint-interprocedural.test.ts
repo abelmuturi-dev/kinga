@@ -12,11 +12,11 @@ describe('taint: within one function', () => {
     expect(sinks(flows)).toEqual(['sql:query@3']);
   });
 
-  it('does not report numeric coercion or encoders', () => {
+  it('keeps numeric coercion safe but does not trust URL encoding for redirects', () => {
     const flows = analyseTaint(
       'function h(req, db, res) {\n  const id = parseInt(req.params.id, 10);\n  db.query("SELECT * FROM t WHERE id = " + id);\n  res.redirect(encodeURIComponent(req.query.n));\n}',
     );
-    expect(flows).toEqual([]);
+    expect(flows.map((f) => f.class)).toEqual(['redirect']);
   });
 
   it('does not report values passed only as bound parameters', () => {
@@ -208,11 +208,12 @@ describe('taint: NoSQL operator injection and sanitiser bypasses', () => {
     expect(flows[0]).toMatchObject({ class: 'nosql', confidence: 'low' });
   });
 
-  it('accepts a typeof guard on the same value', () => {
+  it('does not treat a source-wide typeof string match as proof of safe control flow', () => {
     const flows = analyseTaint(
       "function h(req, db) {\n  if (typeof req.body.id !== 'string') return;\n  db.reviewsCollection.update({ _id: req.body.id }, {});\n}",
     );
-    expect(flows).toEqual([]);
+    expect(flows).toHaveLength(1);
+    expect(flows[0]).toMatchObject({ class: 'nosql', confidence: 'low' });
   });
 
   it('recognises every bypassSecurityTrust variant', () => {
