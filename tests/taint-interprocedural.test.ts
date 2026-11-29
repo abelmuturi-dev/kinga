@@ -215,9 +215,16 @@ describe('taint: NoSQL operator injection and sanitiser bypasses', () => {
     expect(flows[0]).toMatchObject({ class: 'nosql', confidence: 'low' });
   });
 
-  it('does not treat a source-wide typeof string match as proof of safe control flow', () => {
+  it('recognises a rejecting typeof string guard that exits before a Mongo filter', () => {
     const flows = analyseTaint(
       "function h(req, db) {\n  if (typeof req.body.id !== 'string') return;\n  db.reviewsCollection.update({ _id: req.body.id }, {});\n}",
+    );
+    expect(flows).toHaveLength(0);
+  });
+
+  it('does not trust a typeof string check that does not exit the invalid branch', () => {
+    const flows = analyseTaint(
+      "function h(req, db, res) {\n  if (typeof req.body.id !== 'string') res.status(400).send();\n  db.reviewsCollection.update({ _id: req.body.id }, {});\n}",
     );
     expect(flows).toHaveLength(1);
     expect(flows[0]).toMatchObject({ class: 'nosql', confidence: 'low' });
