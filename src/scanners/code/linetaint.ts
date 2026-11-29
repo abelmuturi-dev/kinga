@@ -98,11 +98,11 @@ interface Lang {
 
 const PHP: Lang = {
   source:
-    /\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b|\$_SERVER\s*[\s*['"](?:HTTP_\w+|QUERY_STRING|REQUEST_URI|PHP_SELF)['"]\s*\]|php:\/\/input/,
-  assign: /^\s*\$(\w+)(?:[[^\]]*\])*\s*(\.?=)(?!=)\s*(.*)$/,
+    /\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b|\$_SERVER\s*\[\s*['"](?:HTTP_\w+|QUERY_STRING|REQUEST_URI|PHP_SELF)['"]\s*\]|php:\/\/input/,
+  assign: /^\s*\$(\w+)(?:\[[^\]]*\])*\s*(\.?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\$${n}\\b`),
   strong:
-    /\b(?:intval|floatval|abs|strlen|count|is_numeric|ctype_\w+|random_int|mt_rand)\s*\((?:[^()]|\([^()]*\))*\)|\(\s*(?:int|integer|float|double|bool|boolean)\s*\)\s*\$?\w+(?:[[^\]]*\])*/g,
+    /\b(?:intval|floatval|abs|strlen|count|is_numeric|ctype_\w+|random_int|mt_rand)\s*\((?:[^()]|\([^()]*\))*\)|\(\s*(?:int|integer|float|double|bool|boolean)\s*\)\s*\$?\w+(?:\[[^\]]*\])*/g,
   escape: /\b(?:\w*real_escape_string|pg_escape_string)\s*\((?:[^()]|\([^()]*\))*\)/g,
   safeByContext: {
     xss: /\b(?:htmlspecialchars|htmlentities)\s*\((?:[^()]|\([^()]*\))*\)/,
@@ -348,7 +348,7 @@ const JAVA: Lang = extraLanguage(
     { cls: 'ssrf', pattern: /\b(?:new\s+URL|RestTemplate\.(?:getForObject|postForObject|exchange))\s*\(/, name: 'outbound request', arg: 0 },
     { cls: 'xss', pattern: /\b(?:response\.)?getWriter\s*\(\s*\)\s*\.\s*(?:write|print)\s*\(/, name: 'response writer', arg: 0 },
   ],
-  /^\s*(?:(?:public|private|protected|static|final|synchronized|abstract|native)\s+)*(?:[\w<>[\],.?]+\s+)+\w+\s*\(/,
+  /^\s*(?:(?:public|private|protected|static|final|synchronized|abstract|native)\s+)*(?:[\w<>\x5B\x5D,.?]+\s+)+\w+\s*\(/,
   /^\s*(?:\/\/|\/\*|\*|$)/,
 );
 const GO: Lang = extraLanguage(
@@ -366,7 +366,7 @@ const GO: Lang = extraLanguage(
   /^\s*(?:(?:\/\/|\/\*|\*))/,
 );
 const CSHARP: Lang = extraLanguage(
-  /\b(?:HttpContext\.)?Request\.(?:Query|Form|Headers|Cookies|Path|QueryString|Body)\b|\bRequest\.(?:Unvalidated|Params)\b|\bConsole\.ReadLine\s*\(|\bargs\s*[/,
+  /\b(?:HttpContext\.)?Request\.(?:Query|Form|Headers|Cookies|Path|QueryString|Body)\b|\bRequest\.(?:Unvalidated|Params)\b|\bConsole\.ReadLine\s*\(|\bargs\s*\[/,
   /^\s*(?:(?:const|readonly|var|string|object|int|long|bool|double|float|decimal|Guid|Uri|FileInfo|Path)\s+)?([A-Za-z_]\w*)\s*(\+?=)\s*(.*)$/,
   (n) => new RegExp("\\b" + n + "\\b"),
   [
@@ -378,11 +378,11 @@ const CSHARP: Lang = extraLanguage(
     { cls: 'xss', pattern: /\b(?:Html\.Raw|Response\.Write|WriteAsync)\s*\(/, name: 'raw HTML response', arg: 0 },
     { cls: 'redirect', pattern: /\b(?:Redirect|LocalRedirect)\s*\(/, name: 'redirect', arg: 0 },
   ],
-  /^\s*(?:(?:public|private|protected|internal|static|async|virtual|override|sealed)\s+)*(?:[\w<>[\],?.]+\s+)+\w+\s*\(/,
+  /^\s*(?:(?:public|private|protected|internal|static|async|virtual|override|sealed)\s+)*(?:[\w<>\x5B\x5D,.?]+\s+)+\w+\s*\(/,
   /^\s*(?:(?:\/\/|\/\*|\*))/,
 );
 const RUBY: Lang = extraLanguage(
-  /\bparams\s*[|\brequest\.(?:params|query_parameters|request_parameters|headers|body)\b|\b(?:ARGV|ENV)\b|\bgets\b/,
+  /\bparams\s*\[|\brequest\.(?:params|query_parameters|request_parameters|headers|body)\b|\b(?:ARGV|ENV)\b|\bgets\b/,
   /^\s*(@?[A-Za-z_]\w*)\s*(\+?=)\s*(.*)$/,
   (n) => new RegExp("(?:^|[^\\w])" + n + "\\b"),
   [
