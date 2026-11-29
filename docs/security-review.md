@@ -1,0 +1,91 @@
+# Kinga security review
+
+**Review date:** 2026-11-29  
+**Scope:** source-level review of the CLI, web scanner and HTTP client, authenticated-session handling, configuration/custom rules, process execution, file remediation, dependency audit and self-scan.  
+**Review type:** maintainer security review; not an independent penetration test or formal audit.
+
+## Executive assessment
+
+Kinga has several useful security controls: subprocesses are spawned without a shell, web redirects are restricted to the same hostname and do not downgrade HTTPS, authentication is origin-scoped and requires explicit authorization, login attempts are limited to one, HTTP request/body budgets are enforced, and file-fix staging uses exclusive temporary files. The remediation path now preserves a recovery copy if rollback itself fails.
+
+The repository's CI also runs Kinga against its own source and audits production dependencies. Those controls reduce risk but do not establish that Kinga is safe for unrestricted production deployment.
+
+**Release decision: hold a stable production release.** The remaining findings below should be addressed or explicitly accepted with a documented threat model before promoting beyond a controlled beta.
+
+## Controls reviewed
+
+| Area | Evidence in source | Assessment |
+|---|---|---|
+| Process execution | `src/platform/exec.ts` uses `spawn` with an argument array and `shell: false` | Good shell-injection boundary; timeout/process-tree handling still needs improvement |
+| Web redirects | `src/scanners/web/http.ts` rejects cross-host redirects, HTTPS downgrade, credential URLs and non-HTTP schemes | Good redirect boundary; DNS rebinding/address pinning is not implemented |
+| Authentication | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary |
+| TLS | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry | Appropriate separation |
+| Resource limits | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded | Good baseline; process output accounting is character-based rather than byte-based |
+| Fix application | `src/commands/fix.ts` uses exclusive staging files, checks symlinks and dirty Git state, and preserves recovery files on rollback failure | Improved; filesystem race windows and crash recovery still need dedicated adversarial testing |
+| Configuration | JSON schema-like validation is performed for custom rules and paths | Custom regular expressions still need execution-safety controls |
+| Dependencies | CI runs `npm audit --omit=dev --audit-level=high` | Point-in-time check only; development dependencies and transitive supply-chain risk need separate policy |
+| Self-scan | CI runs `node dist/cli.js code . --fail-on high` | Useful regression gate, not an independent security assessment |
+
+## Findings and required follow-up
+
+### KNG-SEC-01 — Custom-rule regular-expression denial of service
+
+**Severity:** Medium  
+**Location:** `src/core/config.ts` — `parseCustomRule`
+
+Custom rule patterns are compiled as native JavaScript regular expressions and then evaluated against scanned source. There is no pattern-length limit, complexity check or execution timeout. A malicious or accidentally pathological project configuration can therefore consume excessive CPU during a scan.
+
+**Recommendation:** Prefer a linear-time engine such as RE2 for user-supplied rules. Until then, impose strict pattern-length and complexity limits, reject nested ambiguous quantifiers, and clearly mark custom rules as trusted configuration.
+
+**Status:** Open.
+
+### KNG-SEC-02 — Output and baseline writes follow filesystem links
+
+**Severity:** Medium  
+**Locations:** `src/commands/scan.ts`, `src/core/config.ts`, and output-writing assurance commands
+
+Several report, baseline and initialization paths are written with direct `writeFile` calls after lexical path checks. A symlinked output file or parent directory can redirect a write away from the path the user intended. The remediation command has stronger staging checks, but the same protection is not consistently shared by every output writer.
+
+**Recommendation:** Centralise output writing in a helper that resolves the parent directory, rejects symlink targets, uses an exclusive same-directory temporary file, flushes it, and atomically renames it into place. Check resolved paths—not only lexical paths—when enforcing project boundaries.
+
+**Status:** Open.
+
+### KNG-SEC-03 — DNS rebinding and private-address policy
+
+**Severity:** Medium (depends on how targets are supplied)  
+**Location:** `src/scanners/web/http.ts`
+
+Redirects are restricted to the original hostname, which prevents a straightforward cross-host redirect to an internal service. However, the HTTP client does not pin validated DNS answers or re-check resolved IP ranges for each connection. A hostname whose DNS answers change between requests could resolve to a private, loopback, link-local or cloud-metadata address.
+
+**Recommendation:** Define an explicit private-network scanning policy. For untrusted target input, resolve and validate A/AAAA records, reject private/link-local/loopback and metadata ranges by default, pin the selected address for the request while preserving Host/SNI verification, and revalidate on redirects and subsequent connections. Provide an explicit opt-in for authorised internal assessments.
+
+**Status:** Open; assess against Kinga's intended local-network scanning use case.
+
+### KNG-SEC-04 — Child-process timeout and output accounting
+
+**Severity:** Low  
+**Location:** `src/platform/exec.ts`
+
+The runner uses `shell: false`, which is positive. On timeout it kills the direct child but does not manage a process group or escalate to a forced kill if the child ignores termination. The output cap is named in bytes but currently counts JavaScript string characters.
+
+**Recommendation:** Use process-group/job-object termination where supported, add a bounded SIGKILL escalation, and count Buffer byte lengths before decoding output.
+
+**Status:** Open.
+
+## Verification evidence
+
+The CI run associated with this review should be used as the authoritative record for:
+
+- Node.js 22.13 and 24 format, lint, type-check and test results.
+- Production dependency audit.
+- TypeScript build.
+- Kinga self-scan.
+- Pinned Juice Shop and DVWA source-corpus benchmark artifact.
+
+Do not treat a passing self-scan as proof that Kinga has no vulnerabilities. Do not publish corpus precision/recall as independently adjudicated until the artifact's findings and labelled misses have been manually reviewed and recorded in `benchmark/adjudication-template.csv`.
+
+## Review limitations
+
+This review is source-based. It does not include a full dynamic penetration test of the CLI, an adversarial test of every filesystem race, fuzzing of parsers and custom rules, a full dependency/supply-chain audit, or an independent third-party assessment. Web application behavior such as access-control flaws, business logic, race conditions and identity-provider integration requires runtime testing.
+
+Revisit this document after closing the open findings and after each material change to network, authentication, configuration or file-write code.
