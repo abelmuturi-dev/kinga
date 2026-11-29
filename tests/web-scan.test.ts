@@ -122,6 +122,9 @@ describe('web helpers', () => {
   it('normalises targets', () => {
     expect(normalizeTarget('example.com').toString()).toBe('https://example.com/');
     expect(normalizeTarget('localhost:3000').protocol).toBe('http:');
+    expect(normalizeTarget('2130706433').hostname).toBe('127.0.0.1');
+    expect(normalizeTarget('0x7f000001').hostname).toBe('127.0.0.1');
+    expect(normalizeTarget('0177.0.0.1').hostname).toBe('127.0.0.1');
     expect(() => normalizeTarget('ftp://x')).toThrow();
     expect(() => normalizeTarget('https://u:p@x.com')).toThrow(/credentials/);
   });
