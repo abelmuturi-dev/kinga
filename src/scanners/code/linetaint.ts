@@ -147,6 +147,21 @@ const PHP: Lang = {
     'htmlentities',
     'escapeshellarg',
     'escapeshellcmd',
+    // Context-dependent transformations must preserve taint until the sink is known.
+    'filter_var',
+    'urlencode',
+    'rawurlencode',
+    'basename',
+    'md5',
+    'sha1',
+    'hash',
+    'crypt',
+    'password_hash',
+    'json_encode',
+    'bin2hex',
+    'addslashes',
+    'mysql_escape_string',
+    'quote',
   ]),
   sinks: [
     {
