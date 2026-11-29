@@ -49,6 +49,7 @@ describe('web destination policy', () => {
       '224.0.0.1',
       '::ffff:127.0.0.1',
       'ff02::1',
+      '64:ff9b::a00:1',
     ]) {
       await expect(resolvePinnedAddress(address, true)).rejects.toThrow();
     }
