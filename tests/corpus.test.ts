@@ -56,6 +56,9 @@ describe('pinned corpus evaluation', () => {
         '-',
         "  category: 'Unvalidated Redirects'",
         '  key: redirectChallenge',
+        '-',
+        "  category: 'Unvalidated Redirects'",
+        '  key: redirectCryptoCurrencyChallenge',
       ].join('\n'),
     );
     await Promise.all(
@@ -63,6 +66,7 @@ describe('pinned corpus evaluation', () => {
         'chatbotGreedyInjectionChallenge_1.ts',
         'loginAdminChallenge_3.ts',
         'redirectChallenge_2.ts',
+        'redirectCryptoCurrencyChallenge_3_correct.ts',
         'restfulXssChallenge_2.ts',
       ].map((name) => writeFile(path.join(fixes, name), 'export const fixture = true;')),
     );
@@ -76,6 +80,7 @@ describe('pinned corpus evaluation', () => {
     ).toEqual([
       ['juice-shop:fix:loginAdminChallenge_3', 'safe'],
       ['juice-shop:fix:redirectChallenge_2', 'safe'],
+      ['juice-shop:fix:redirectCryptoCurrencyChallenge_3_correct', 'vulnerable'],
     ]);
   });
 });
