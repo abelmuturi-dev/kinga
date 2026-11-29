@@ -387,7 +387,10 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
       .filter(([, pattern]) => pattern.test(raw))
       .map(([cls]) => cls);
     let strict = raw;
-    for (const pattern of Object.values(lang.safeByContext)) strict = strict.replace(pattern!, ' ');
+    // Strip only the sanitizer that matches this sink. Other context-specific encoders
+    // must remain tainted so (for example) HTML escaping cannot hide SQL injection.
+    const contextualSanitizer = context ? lang.safeByContext[context] : undefined;
+    if (contextualSanitizer) strict = strict.replace(contextualSanitizer, ' ');
     if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
     if (direct) {
@@ -414,7 +417,17 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     }
     for (const [name, t] of tainted) {
       const ref = lang.varRef(name);
-      const quoted = new RegExp(`['"%]\\s*\\{?${isPhp ? '\\$' : ''}${name}\\b`).test(raw);
+      const variablePattern = lang.varRef(name);
+      const quoted =
+        context === 'sql' &&
+        [...raw.matchAll(new RegExp(variablePattern.source, 'g'))].some((match) => {
+          const index = match.index ?? 0;
+          const before = raw.slice(0, index).trimEnd();
+          const after = raw.slice(index + match[0].length).trimStart();
+          const quotedLiteral = /['"]\\{?$/.test(before) && /^\\}?['"]/.test(after);
+          const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
+          return quotedLiteral || quotedConcat;
+        });
       if (t.escaped && context === 'sql' && quoted) continue;
       if (context && t.safeFor?.includes(context)) continue;
       if (ref.test(strict) || ref.test(raw)) return t;
