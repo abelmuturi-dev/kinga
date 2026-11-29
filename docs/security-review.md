@@ -21,7 +21,7 @@ The repository's CI also runs Kinga against its own source and audits production
 | Authentication    | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary            |
 | TLS               | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry                                  | Appropriate separation                                                                                   |
 | Resource limits   | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded                                                                             | Good baseline; process output accounting is character-based rather than byte-based                       |
-| Fix application   | `src/commands/fix.ts` uses exclusive staging files, checks symlinks and dirty Git state, and preserves recovery files on rollback failure                        | Improved; filesystem race windows and crash recovery still need dedicated adversarial testing            |
+| File writes       | `src/platform/safefs.ts` provides an anchored, atomic writer; scan, baseline, init, assurance exports and fix patch/recovery-backup writes use it                 | Stronger output handling; source-file replacement and non-Linux race behavior still need review          |
 | Configuration     | JSON schema-like validation is performed for custom rules and paths                                                                                              | Custom regular expressions still need execution-safety controls                                          |
 | Dependencies      | CI runs `npm audit --omit=dev --audit-level=high`                                                                                                                | Point-in-time check only; development dependencies and transitive supply-chain risk need separate policy |
 | Self-scan         | CI runs `node dist/cli.js code . --fail-on high`                                                                                                                 | Useful regression gate, not an independent security assessment                                           |
@@ -44,11 +44,13 @@ Custom rule patterns are now compiled with `re2js` (a pure-JavaScript RE2 implem
 **Severity:** Medium  
 **Locations:** `src/commands/scan.ts`, `src/core/config.ts`, and output-writing assurance commands
 
-Several report, baseline and initialization paths are written with direct `writeFile` calls after lexical path checks. A symlinked output file or parent directory can redirect a write away from the path the user intended. The remediation command has stronger staging checks, but the same protection is not consistently shared by every output writer.
+Report, baseline, initialization and assurance export paths now use `writeFileAtomic` in `src/platform/safefs.ts`. The helper rejects symlinked parent components and symlink/non-regular final targets, creates a random same-directory temporary file with exclusive creation, flushes file contents, and publishes atomically. Create-only outputs use an atomic hard-link publication step so a concurrent creator cannot be overwritten. On Linux, parent traversal is anchored through open directory descriptors; on other platforms, the implementation uses path checks and final-component no-follow behavior, so a narrower parent-directory race remains. The fix command's exported patch and non-Git recovery backup use the helper as well.
 
-**Recommendation:** Centralise output writing in a helper that resolves the parent directory, rejects symlink targets, uses an exclusive same-directory temporary file, flushes it, and atomically renames it into place. Check resolved paths—not only lexical paths—when enforcing project boundaries.
+**Remaining gaps:** automatic source-file replacement and rollback still use their existing staged rename flow; assurance scan-history persistence is handled by a separate writer and has not yet been migrated. The portable non-Linux path does not provide the same directory-descriptor anchoring as Linux. These paths need a follow-up review before this finding can be closed.
 
-**Status:** Open.
+**Verification:** tests cover replacement of regular files, final-component symlinks, parent-directory symlinks, create-only behavior and concurrent create races. A fix-command regression test checks that a symlinked recovery backup cannot overwrite its target.
+
+**Status:** Partially mitigated; remaining gaps are open.
 
 ### KNG-SEC-03 — DNS rebinding and private-address policy
 
@@ -77,7 +79,7 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 **Verified CI run for the ReDoS hardening:** [46252849187](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187), source commit `29914c261613e76ac80b2305d80df755f4d2b2da`. The subsequent `docs/rules.md` change is documentation-only.
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
-- 211 tests across 24 test files passed.
+- 216 tests across 25 test files passed in the previous fully verified run; the current filesystem hardening change is awaiting its final clean CI run.
 - Production dependency audit reported zero vulnerabilities.
 - TypeScript build passed on both Node versions.
 - Kinga's self-scan reported zero findings.
