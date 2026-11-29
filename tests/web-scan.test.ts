@@ -109,6 +109,7 @@ describe('web scan', () => {
       },
     );
   });
+
   it('does not report exposure when a catch-all page answers every path', async () => {
     await withServer(
       (_q, res) => {
