@@ -279,6 +279,44 @@ export const CODE_RULES: CodeRule[] = [
     maskValue: true,
     accept: (line, m) => !PLACEHOLDER.test(m[0]) && !/process\.env|getenv|environ/i.test(line),
   },
+  {
+    id: 'CODE-CRY-008',
+    kb: 'weak-cipher',
+    title: 'Custom XOR operation used as encryption',
+    severity: 'high',
+    confidence: 'low',
+    domain: 'code',
+    category: 'cryptography',
+    pattern: /\b(?:outText|cipherText|encrypted|cipher)\s*\.\s*=\s*[^;\n]*\^\s*\$?(?:key|secret)\b/i,
+    appliesTo: anyCode,
+    accept: (line) => !/^\s*(\/\/|#|\*)/.test(line),
+  },
+  {
+    id: 'CODE-CRY-009',
+    kb: 'insecure-random',
+    title: 'Predictable session identifier derived from a counter or clock',
+    severity: 'high',
+    confidence: 'medium',
+    domain: 'code',
+    category: 'cryptography',
+    pattern:
+      /(?:\$_SESSION\s*\[\s*['"][^'"]*(?:id|session|token)[^'"]*['"]\s*\]\s*(?:\+\+|\+=\s*1)|\$(?:cookie|session|token)[\w]*\s*=\s*time\s*\(\s*\))/i,
+    appliesTo: anyCode,
+  },
+  {
+    id: 'CODE-REDIRECT-001',
+    kb: 'tainted-redirect',
+    title: 'Redirect allow-list validated with substring matching',
+    severity: 'high',
+    confidence: 'medium',
+    domain: 'code',
+    category: 'redirect',
+    pattern:
+      /\b(?:url|redirectUrl|targetUrl)\.includes\s*\(\s*(?:escapeHTML\s*\(\s*)?(?:allowedUrl|allowlistUrl|allowed)\s*\)?\s*\)/,
+    appliesTo: JS,
+    accept: (line) =>
+      !/^\s*(\/\/|#|\*)/.test(line) && !/\ballowed\s*=\s*allowed\s*&&/.test(line),
+  },
   // ---------- Secrets ----------
   {
     id: 'CODE-SEC-001',
