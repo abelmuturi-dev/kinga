@@ -1,6 +1,7 @@
 import { constants as C, promises as fs, type Stats } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 /**
  * File operations that do not follow symbolic links at the moment they act.
@@ -237,6 +238,75 @@ export async function removeFileSafe(root: string, rel: string): Promise<boolean
     await fs.unlink(target);
     return true;
   } finally {
+    await anchor.close();
+  }
+}
+
+export interface AtomicWriteOptions {
+  /** File mode for a newly-created output. Defaults to owner-only read/write. */
+  mode?: number;
+  /** If false, fail rather than replacing an existing file. */
+  mustExist?: false;
+}
+
+/**
+ * Atomically writes an absolute or relative output path without following symlinks
+ * in parent components. The temporary file is created in the verified destination
+ * directory, flushed, then renamed into place. Linux writes stay anchored to an
+ * open directory descriptor so path swaps cannot redirect the operation.
+ */
+export async function writeFileAtomic(
+  file: string,
+  content: string,
+  options: AtomicWriteOptions = {},
+): Promise<void> {
+  const absolute = path.resolve(file);
+  const root = path.parse(absolute).root;
+  const rel = path.relative(root, absolute).split(path.sep).join('/');
+  const rootReal = await fs.realpath(root);
+  const segments = segmentsOf(rel);
+  const anchor = await anchorParent(rootReal, segments, true);
+  const name = segments.at(-1)!;
+  const target = `${anchor.dirPath}/${name}`;
+  const temporary = `${anchor.dirPath}/.${name}.kinga-${process.pid}-${randomBytes(8).toString('hex')}.tmp`;
+  let handle: FileHandle | undefined;
+  let published = false;
+  try {
+    let existing: Stats | null = null;
+    try {
+      existing = await fs.lstat(target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (existing?.isSymbolicLink()) throw new UnsafePathError('Refusing to replace a symbolic-link output file.');
+    if (existing && !existing.isFile()) throw new UnsafePathError('Output path exists but is not a regular file.');
+    if (options.mustExist === false && existing) {
+      throw Object.assign(new Error('The output file already exists.'), { code: 'EEXIST' });
+    }
+    const mode = options.mode ?? (existing ? existing.mode & 0o777 : 0o600);
+    handle = await fs.open(temporary, C.O_WRONLY | C.O_CREAT | C.O_EXCL | NOFOLLOW, mode);
+    await handle.writeFile(content, 'utf8');
+    await handle.sync();
+    await handle.close();
+    handle = undefined;
+    if (options.mustExist === false) {
+      await fs.link(temporary, target);
+      await fs.unlink(temporary);
+    } else {
+      await fs.rename(temporary, target);
+    }
+    published = true;
+    const directory = await fs.open(anchor.dirPath, C.O_RDONLY);
+    try { await directory.sync().catch(() => undefined); }
+    finally { await directory.close(); }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ELOOP') {
+      throw new UnsafePathError('A symbolic link was encountered while writing the output.');
+    }
+    throw error;
+  } finally {
+    await handle?.close().catch(() => undefined);
+    if (!published) await fs.unlink(temporary).catch(() => undefined);
     await anchor.close();
   }
 }
