@@ -27,7 +27,9 @@ export function compileSafePattern(source: string, flags = ''): SafePattern {
   if (flags.includes('i')) engineFlags |= RE2JS.CASE_INSENSITIVE;
   if (flags.includes('m')) engineFlags |= RE2JS.MULTILINE;
   if (flags.includes('s')) engineFlags |= RE2JS.DOTALL;
-  if (source.includes('(?<=') || source.includes('(?<!')) engineFlags |= RE2JS.LOOKBEHINDS;
+  if (source.indexOf('(?<=') >= 0 || source.indexOf('(?<!') >= 0) {
+    engineFlags |= RE2JS.LOOKBEHINDS;
+  }
 
   const compiled = RE2JS.compile(source, engineFlags);
   return {
