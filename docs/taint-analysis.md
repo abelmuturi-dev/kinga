@@ -8,8 +8,13 @@ paths, SSRF, redirects, NoSQL filters).
   across files (relative `import`/`require`) are found. Findings carry a hop-by-hop trace.
 - PHP and Python: line-oriented variable tracking within a single file (`linetaint`), including
   upload and deserialization sinks.
-- Recognised sanitizers and validation lower or remove a finding; uncertain pass-through and
-  name-only method resolution lower confidence.
+- Sanitizers are sink-specific: HTML escaping is considered only for XSS, shell quoting only for
+  command execution, and SQL escaping only when the escaped value is used inside a quoted SQL
+  literal. Numeric coercions are treated as scalar conversions. An arbitrary tagged template is
+  not assumed to parameterise SQL; only the explicit `Prisma.sql` tag is currently trusted.
+- PHP/Python validation checks are not assumed to protect a later sink because this pass cannot
+  prove that the check dominates the use or validates the same value. Upload checks are likewise
+  reported as review candidates rather than suppressed by an unrelated validation call.
 
 Limits: results are heuristic and are reported as "possible", never as proven exploitable. There is
 no path sensitivity (a validation branch is not understood), sources are recognised by framework
