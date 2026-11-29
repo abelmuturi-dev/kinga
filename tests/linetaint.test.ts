@@ -205,7 +205,7 @@ describe('Python taint', () => {
       '  $name = request()->input("name");',
       '  echo $name;',
       '}',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(laravel, 'Controller.php')).toEqual(['xss@4']);
 
     const symfony = [
@@ -214,7 +214,7 @@ describe('Python taint', () => {
       '  $name = $request->query->get("name");',
       '  DB::select("SELECT * FROM users WHERE name = " . $name);',
       '}',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(symfony, 'Controller.php')).toEqual(['sql@4']);
   });
 
@@ -223,7 +223,7 @@ describe('Python taint', () => {
       'async def proxy(request):',
       '    target = request.query_params["url"]',
       '    await client.get(target)',
-    ].join('\\n');
+    ].join('\n');
     expect(classes(python, 'proxy.py')).toEqual(['ssrf@3']);
   });
 
