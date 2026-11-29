@@ -103,6 +103,20 @@ describe('Python taint', () => {
     expect(classes(good, 'a.py')).toEqual([]);
   });
 
+  it('recognises common Django, FastAPI/Starlette and Tornado request sources', () => {
+    const django =
+      'def view(request):\n    value = request.META["HTTP_X_NAME"]\n    return HttpResponse(value)';
+    expect(classes(django, 'view.py')).toEqual(['xss@3']);
+
+    const starlette =
+      'async def endpoint(request):\n    value = request.path_params["item"]\n    os.system("tool " + value)';
+    expect(classes(starlette, 'view.py')).toEqual(['command@3']);
+
+    const tornado =
+      'def get(self):\n    value = self.get_query_argument("name")\n    os.system("tool " + value)';
+    expect(classes(tornado, 'view.py')).toEqual(['command@3']);
+  });
+
   it('does not trust HTML escaping for SQL and keeps shell quoting sink-specific', () => {
     const sql =
       'def h():\n    name = html.escape(request.args["name"])\n    cur.execute(f"SELECT * FROM users WHERE name = \'{name}\'")\n';
