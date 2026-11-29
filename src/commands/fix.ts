@@ -253,28 +253,69 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
     }
   }
 
-  let applied = 0;
-  for (const [file, items] of byFile) {
-    const abs = path.resolve(root, file);
-    const resolved = await fs.realpath(abs).catch(() => null);
-    if (!resolved || !isInside(rootReal, resolved)) {
-      throw new UserError(
-        `Refusing to apply a fix through a symlink outside the project: ${file}`,
-      );
+  const staged: Array<{
+    file: string;
+    abs: string;
+    tmp: string;
+    original: string;
+    mode: number;
+    result: ReturnType<typeof applyEdits>;
+  }> = [];
+  try {
+    // Stage every edit before replacing any source file. A failure to create one temporary
+    // file (including an existing symlink) must not leave a half-applied multi-file fix.
+    for (const [file, items] of byFile) {
+      const abs = path.resolve(root, file);
+      const resolved = await fs.realpath(abs).catch(() => null);
+      if (!resolved || !isInside(rootReal, resolved)) {
+        throw new UserError(
+          `Refusing to apply a fix through a symlink outside the project: ${file}`,
+        );
+      }
+      const original = texts.get(file) ?? '';
+      const result = applyEdits(original, items.map((i) => i.edit));
+      if (result.applied.length === 0) continue;
+      const mode = (await fs.stat(abs)).mode;
+      const tmp = `${abs}.kinga-tmp-${process.pid}`;
+      await fs.writeFile(tmp, result.text, { mode, flag: 'wx' });
+      staged.push({ file, abs, tmp, original, mode, result });
     }
-    const original = texts.get(file) ?? '';
-    const result = applyEdits(
-      original,
-      items.map((i) => i.edit),
+  } catch (error) {
+    await Promise.all(staged.map((item) => fs.rm(item.tmp, { force: true }).catch(() => undefined)));
+    throw error;
+  }
+
+  const renamed: typeof staged = [];
+  try {
+    for (const item of staged) {
+      await fs.rename(item.tmp, item.abs);
+      renamed.push(item);
+    }
+  } catch (error) {
+    // Best-effort rollback from the exact in-memory originals if an atomic rename fails.
+    for (const item of [...renamed].reverse()) {
+      const rollback = `${item.abs}.kinga-rollback-${process.pid}`;
+      try {
+        await fs.writeFile(rollback, item.original, { mode: item.mode, flag: 'wx' });
+        await fs.rename(rollback, item.abs);
+      } catch {
+        await fs.rm(rollback, { force: true }).catch(() => undefined);
+      }
+    }
+    const renamedSet = new Set(renamed.map((item) => item.tmp));
+    await Promise.all(
+      staged
+        .filter((item) => !renamedSet.has(item.tmp))
+        .map((item) => fs.rm(item.tmp, { force: true }).catch(() => undefined)),
     );
-    if (result.applied.length === 0) continue;
-    const mode = (await fs.stat(abs)).mode;
-    const tmp = `${abs}.kinga-tmp-${process.pid}`;
-    await fs.writeFile(tmp, result.text, { mode, flag: 'wx' });
-    await fs.rename(tmp, abs);
-    applied += result.applied.length;
-    for (const s of result.skipped)
-      ctx.printErr(`Skipped ${file}:${s.line}: the line changed since the scan.`);
+    throw error;
+  }
+
+  let applied = 0;
+  for (const item of staged) {
+    applied += item.result.applied.length;
+    for (const skipped of item.result.skipped)
+      ctx.printErr(`Skipped ${item.file}:${skipped.line}: the line changed since the scan.`);
   }
   ctx.print(
     `Applied ${applied} edit(s).${inRepo ? ' Review with `git diff`; undo with `git checkout -- <file>`.' : ' Originals saved next to each file as *.kinga-orig.'}`,
