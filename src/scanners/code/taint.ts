@@ -942,8 +942,10 @@ class FunctionAnalysis {
     if (ts.isTemplateExpression(node))
       return union(...node.templateSpans.map((s) => this.taintOf(s.expression)));
     if (ts.isTaggedTemplateExpression(node)) {
-      // Tagged templates (sql`...`) are parameterised by convention: not tainted by their values.
-      return emptyTaint();
+      // Only explicitly recognised parameterising APIs may clear template-value taint.
+      // An arbitrary tag can concatenate or execute the supplied text unsafely.
+      if (node.tag.getText(this.source) === 'Prisma.sql') return emptyTaint();
+      return this.taintOf(node.template);
     }
     if (ts.isArrayLiteralExpression(node))
       return union(...node.elements.map((e) => this.taintOf(e)));
@@ -1193,8 +1195,6 @@ class FunctionAnalysis {
     if (!filter || !ts.isObjectLiteralExpression(filter)) return;
     for (const property of filter.properties) {
       if (!ts.isPropertyAssignment(property)) continue;
-      const valueText = property.initializer.getText(this.source);
-      const escaped = valueText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const taint = this.taintOf(property.initializer);
       const direct = new Map([...taint].filter(([, origin]) => !origin.uncertain));
       if (direct.size > 0) this.report('nosql', name, call, direct, true);
