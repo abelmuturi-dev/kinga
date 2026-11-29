@@ -10,3 +10,12 @@ optional `accept(match, line)` to reject false positives, and a `verification` n
 
 Custom rules can be added without code via `customRules` in `kinga.config.json`.
 List topics with `kinga topics`; read one with `kinga explain <topic>`.
+
+## Custom regular-expression safety
+
+Patterns and optional `files` selectors supplied through `kinga.config.json` are compiled with
+RE2JS, a linear-time regular-expression engine. Expressions are limited to 256 characters.
+Look-ahead assertions and backreferences are not supported and are rejected; look-behind is
+supported by RE2JS. Kinga never falls back to JavaScript's native backtracking engine for a
+custom rule. This intentionally trades a small amount of regex syntax compatibility for
+predictable scan-time behavior.
