@@ -214,7 +214,7 @@ const PY: Lang = {
   strong: /\b(?:int|float|bool|len|uuid\.UUID)\s*\((?:[^()]|\([^()]*\))*\)/g,
   escape: null,
   safeByContext: {
-    xss: /\b(?:html\.escape|markupsafe\.escape|escape)\s*\((?:[^()]|\([^()]*\))*\)/,
+    xss: /\b(?:html\.escape|markupsafe\.escape)\s*\((?:[^()]|\([^()]*\))*\)/,
     command: /\bshlex\.quote\s*\((?:[^()]|\([^()]*\))*\)/,
     path: /\b(?:secure_filename|os\.path\.basename)\s*\((?:[^()]|\([^()]*\))*\)/,
   },
@@ -244,6 +244,16 @@ const PY: Lang = {
     'quote',
     'secure_filename',
     'basename',
+    'quote_plus',
+    'dumps',
+    'sha256',
+    'sha1',
+    'sha512',
+    'md5',
+    'blake2b',
+    'blake2s',
+    'hexdigest',
+    'digest',
   ]),
   sinks: [
     {
