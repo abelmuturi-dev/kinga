@@ -43,6 +43,60 @@ describe('code scan', () => {
     expect(rules).toContain('CODE-CRY-001@2');
   });
 
+  it('runs variable-tracking data flow for Java, Go, C# and Ruby source files', async () => {
+    await put(
+      'src/Handler.java',
+      [
+        'public void handler(HttpServletRequest request) {',
+        '  String name = request.getParameter("name");',
+        '  String query = "SELECT * FROM users WHERE name = " + name;',
+        '  statement.executeQuery(query);',
+        '}',
+      ].join('\n'),
+    );
+    await put(
+      'src/handler.go',
+      [
+        'func handler(w http.ResponseWriter, r *http.Request) {',
+        '  name := r.FormValue("name")',
+        '  query := "SELECT * FROM users WHERE name = " + name',
+        '  db.Query(query)',
+        '}',
+      ].join('\n'),
+    );
+    await put(
+      'src/Controller.cs',
+      [
+        'public IActionResult Get() {',
+        '  var name = Request.Query["name"];',
+        '  var query = "SELECT * FROM users WHERE name = " + name;',
+        '  db.ExecuteSqlRaw(query);',
+        '}',
+      ].join('\n'),
+    );
+    await put(
+      'src/controller.rb',
+      [
+        'def show',
+        '  name = params[:name]',
+        '  query = "SELECT * FROM users WHERE name = " + name',
+        '  ActiveRecord::Base.connection.execute(query)',
+        'end',
+      ].join('\n'),
+    );
+
+    const r = await run();
+    const flows = r.findings.filter((finding) => finding.rule === 'CODE-TAINT-002');
+    expect(flows.map((finding) => finding.target)).toEqual(
+      expect.arrayContaining([
+        'src/Handler.java',
+        'src/handler.go',
+        'src/Controller.cs',
+        'src/controller.rb',
+      ]),
+    );
+  });
+
   it('does not flag Node exec() as Python-style dynamic execution', async () => {
     await put('src/a.js', "exec('ls');\nrun(`x`);\n");
     const r = await run();
