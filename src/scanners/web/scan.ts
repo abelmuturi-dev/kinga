@@ -16,7 +16,7 @@ export interface WebScanOptions {
   level: WebLevel;
   /** Confirms the person scanning owns the target or has written permission (needed for active scans of non-local hosts). */
   authorized: boolean;
-  /** Explicitly permits private and link-local destinations for an authorised internal assessment. */
+  /** Explicitly permits private and link-local destinations for an internal assessment. */
   allowPrivateNetwork?: boolean;
   timeoutMs: number;
   delayMs: number;
@@ -262,7 +262,13 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
     if (options.level === 'active') {
       ctx.legacyTls = [
         await probeLegacyProtocol(target.hostname, port, 'TLSv1', options.timeoutMs, pinnedLookup),
-        await probeLegacyProtocol(target.hostname, port, 'TLSv1.1', options.timeoutMs, pinnedLookup),
+        await probeLegacyProtocol(
+          target.hostname,
+          port,
+          'TLSv1.1',
+          options.timeoutMs,
+          pinnedLookup,
+        ),
       ];
     }
   }
