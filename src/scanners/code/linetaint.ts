@@ -386,10 +386,16 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     const safeFor = (Object.entries(lang.safeByContext) as Array<[LineTaintClass, RegExp]>)
       .filter(([, pattern]) => pattern.test(raw))
       .map(([cls]) => cls);
+    const contextualSanitizer = context ? lang.safeByContext[context] : undefined;
+    if (contextualSanitizer?.test(raw)) {
+      const remainder = raw.replace(contextualSanitizer, ' ');
+      const otherSource = lang.source.test(remainder);
+      const otherVariable = [...tainted.keys()].some((name) => lang.varRef(name).test(remainder));
+      if (!otherSource && !otherVariable) return null;
+    }
     let strict = raw;
     // Strip only the sanitizer that matches this sink. Other context-specific encoders
     // must remain tainted so (for example) HTML escaping cannot hide SQL injection.
-    const contextualSanitizer = context ? lang.safeByContext[context] : undefined;
     if (contextualSanitizer) strict = strict.replace(contextualSanitizer, ' ');
     if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
