@@ -30,6 +30,8 @@ Findings are matched to a labelled vulnerability family using CWE identifiers wh
 the scanner rule category as a fallback. This matters because some pattern rules do not carry CWE
 metadata. Detailed reports retain the matching rule IDs and categories for manual review.
 
+See the [published 2026-11-29 benchmark results](../benchmark/results/2026-11-29.md) for the latest pinned-corpus measurements.
+
 ## Manual label corrections and scope
 
 The initial corpus assumption that every non-`_correct` Juice Shop fix remains vulnerable was too
