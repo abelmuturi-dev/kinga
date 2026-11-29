@@ -17,7 +17,7 @@ const MAX_PATTERN_LENGTH = 256;
  */
 export function compileSafePattern(source: string, flags = ''): SafePattern {
   if (source.length === 0 || source.length > MAX_PATTERN_LENGTH) {
-    throw new Error(\`pattern must contain between 1 and \${MAX_PATTERN_LENGTH} characters.\`);
+    throw new Error('pattern must contain between 1 and ' + MAX_PATTERN_LENGTH + ' characters.');
   }
   if ([...flags].some((flag) => !'imsu'.includes(flag)) || new Set(flags).size !== flags.length) {
     throw new Error('pattern flags may contain only i, m, s or u, without duplicates.');
