@@ -363,7 +363,7 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
       .map(([cls]) => cls);
     let strict = raw;
     for (const pattern of Object.values(lang.safeByContext)) strict = strict.replace(pattern!, ' ');
-    if (context === 'sql' && lang.escape) strict = strict.replace(lang.escape, ' ');
+    if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
     if (direct) {
       if (context && safeFor.includes(context)) return null;
@@ -374,10 +374,11 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
         ...(safeFor.length ? { safeFor } : {}),
       };
     }
-    const viaEscape = context === 'sql' && lang.escape ? lang.source.exec(raw) : null;
+    const viaEscape = lang.escape ? lang.source.exec(raw) : null;
     if (viaEscape && lang.escape) {
       // SQL escaping protects only values placed inside quotes.
       const quoted =
+        context === 'sql' &&
         /['"]\s*\.?\s*(?:\w+\s*\(\s*)?$/.test(raw.slice(0, raw.search(lang.source)));
       if (!quoted)
         return {
