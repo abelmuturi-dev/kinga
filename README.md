@@ -149,7 +149,8 @@ only **new** ones, useful for adopting Kinga on an existing project.
   authentication is supported. Dynamic API checks are bounded and read-only. Business-logic and
   access-control bugs between users remain out of reach.
 - **Code findings combine pattern rules with a conservative JavaScript/TypeScript AST taint pass.**
-  The taint pass is intraprocedural and heuristic; it is not proof of exploitability.
+  It follows resolvable calls across functions and relative imports, but remains heuristic and is not
+  proof of exploitability. PHP/Python variable tracking is line-oriented and single-file.
 - **The advisory database is a curated snapshot** (~60 high-impact CVEs), not a full feed. Use
   `npm audit`, `pip-audit` or OSV-Scanner as well, or add entries via `advisoriesFile`.
 - Version-based findings (server banners, library names in URLs) can be wrong when software is
@@ -158,7 +159,7 @@ only **new** ones, useful for adopting Kinga on an existing project.
 
 ## Documentation
 
-[Architecture](docs/architecture.md) · [Advisor](docs/advisor.md) · [Rules & knowledge base](docs/rules.md) · [API contract audit](docs/api-contract.md) · [API probes](docs/api-probe.md) · [GraphQL audit](docs/graphql-audit.md) · [Git history secret scan](docs/git-history.md) · [Benchmark methodology](docs/benchmark-methodology.md) · [Developer integrations](docs/developer-integrations.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+[Architecture](docs/architecture.md) · [Advisor](docs/advisor.md) · [Rules & knowledge base](docs/rules.md) · [Taint analysis](docs/taint-analysis.md) · [API contract audit](docs/api-contract.md) · [API probes](docs/api-probe.md) · [GraphQL audit](docs/graphql-audit.md) · [Git history secret scan](docs/git-history.md) · [Benchmark methodology](docs/benchmark-methodology.md) · [Developer integrations](docs/developer-integrations.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ## License
 
