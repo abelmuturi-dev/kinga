@@ -17,7 +17,7 @@ The repository's CI also runs Kinga against its own source and audits production
 | Area              | Evidence in source                                                                                                                                               | Assessment                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Process execution | `src/platform/exec.ts` uses `spawn` with an argument array and `shell: false`                                                                                    | Good shell-injection boundary; timeout/process-tree handling still needs improvement                     |
-| Web redirects     | `src/scanners/web/http.ts` rejects cross-host redirects, HTTPS downgrade, credential URLs and non-HTTP schemes                                                   | Good redirect boundary; DNS rebinding/address pinning is not implemented                                 |
+| Web destination policy | `src/scanners/web/network-policy.ts`, `http.ts` and `tls.ts` resolve all A/AAAA answers, reject unsafe ranges, pin sockets and revalidate each request/redirect | Stronger DNS-rebinding and SSRF boundary; authorised private-network scope remains intentionally broad per exact hostname |
 | Authentication    | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary            |
 | TLS               | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry                                  | Appropriate separation                                                                                   |
 | Resource limits   | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded                                                                             | Good baseline; process output accounting is character-based rather than byte-based                       |
@@ -52,16 +52,20 @@ Report, baseline, initialization and assurance export paths now use `writeFileAt
 
 **Status:** Partially mitigated; remaining gaps are open.
 
-### KNG-SEC-03 â DNS rebinding and private-address policy
+### KNG-SEC-03 — DNS rebinding and private-address policy
 
-**Severity:** Medium (depends on how targets are supplied)  
-**Location:** `src/scanners/web/http.ts`
+**Severity:** Medium  
+**Locations:** `src/scanners/web/network-policy.ts`, `src/scanners/web/http.ts`, `src/scanners/web/tls.ts`, `src/scanners/web/scan.ts`
 
-Redirects are restricted to the original hostname, which prevents a straightforward cross-host redirect to an internal service. However, the HTTP client does not pin validated DNS answers or re-check resolved IP ranges for each connection. A hostname whose DNS answers change between requests could resolve to a private, loopback, link-local or cloud-metadata address.
+The web scanner now resolves every A/AAAA answer before connecting and rejects mixed answer sets containing disallowed destinations. The policy blocks unspecified, reserved, documentation, shared-address, multicast, broadcast, IPv4-mapped IPv6 and cloud metadata destinations. Private RFC1918, ULA and link-local addresses require the explicit `--authorized` acknowledgement. Explicit loopback literals and `localhost` remain available for local development; a DNS hostname resolving to loopback is rejected unless explicitly authorised. Cloud metadata hostnames and well-known metadata IPs remain blocked even with `--authorized`.
 
-**Recommendation:** Define an explicit private-network scanning policy. For untrusted target input, resolve and validate A/AAAA records, reject private/link-local/loopback and metadata ranges by default, pin the selected address for the request while preserving Host/SNI verification, and revalidate on redirects and subsequent connections. Provide an explicit opt-in for authorised internal assessments.
+The HTTP client pins the vetted address into the socket lookup callback, preserves the URL hostname for Host and TLS hostname verification, disables connection pooling, and repeats resolution/validation for every request. Redirects remain restricted to the original hostname and each followed hop receives a fresh policy check and pinned connection. TLS probes use a separately validated, pinned lookup rather than performing an unguarded DNS lookup.
 
-**Status:** Open; assess against Kinga's intended local-network scanning use case.
+**Residual scope:** `--authorized` permits private and link-local destinations for the explicitly supplied hostname; it is an acknowledgement, not a CIDR allowlist or network segmentation boundary. Cross-host redirects remain blocked. This control does not attempt to defend against a compromised kernel, routing table, transparent proxy or malicious DNS resolver returning a public address that is itself an attacker-controlled relay.
+
+**Verification:** deterministic tests cover loopback, RFC1918, ULA, link-local, reserved/documentation, multicast, IPv4-mapped IPv6, cloud metadata, DNS-to-loopback rebinding, mixed public/private answers and explicitly authorised internal ranges. Full CI verification is recorded below.
+
+**Status:** Implemented; awaiting CI verification and independent adversarial testing.
 
 ### KNG-SEC-04 â Child-process timeout and output accounting
 
