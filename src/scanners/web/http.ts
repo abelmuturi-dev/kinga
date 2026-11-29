@@ -195,7 +195,7 @@ export class HttpClient {
     if (body !== undefined && body.length > 16_384)
       throw new Error('Login request body is unexpectedly large.');
     this.requests++;
-    let pin;
+    let pin: Awaited<ReturnType<typeof resolvePinnedAddress>>;
     try {
       pin = await resolvePinnedAddress(parsed.hostname, this.options.allowPrivateNetwork ?? false);
     } catch (error) {
