@@ -313,7 +313,7 @@ export const CODE_RULES: CodeRule[] = [
     domain: 'code',
     category: 'redirect',
     pattern:
-      /\b(?:url|redirectUrl|targetUrl)\.includes\s*\(\s*(?:escapeHTML\s*\(\s*)?(?:allowedUrl|allowlistUrl|allowed)\s*\)?\s*\)/,
+      /\b(?:url|redirectUrl|targetUrl)\.includes\s*\(\s*(?:(?:escapeHTML|encodeURI|encodeURIComponent)\s*\(\s*)?(?:allowedUrl|allowlistUrl|allowed)\s*\)?\s*\)/,
     appliesTo: JS,
     accept: (line) => !/^\s*(\/\/|#|\*)/.test(line) && !/\ballowed\s*=\s*allowed\s*&&/.test(line),
   },
