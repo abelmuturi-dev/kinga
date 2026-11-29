@@ -38,7 +38,7 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
   const shown = result.findings.filter((f) => SEVERITIES.indexOf(f.severity) <= limit);
 
   out.push(
-    style.bold(`${result.tool.name} security report`) + style.dim(`  v${result.tool.version}`),
+    style.cyan(style.bold(`${result.tool.name} security report`)) + style.dim(`  v${result.tool.version}`),
   );
   for (const t of result.targets) out.push(`  Target:   ${targetLabel(t)}`);
   out.push(`  Findings: ${result.findings.length} (${summaryLine(result)})`);
@@ -70,7 +70,7 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
   }
 
   if (result.insights.length > 0) {
-    out.push('', style.bold('What matters most'));
+    out.push('', style.cyan(style.bold('What matters most')));
     for (const i of result.insights) {
       out.push(
         `  ${paint(style, i.severity, `[${i.severity.toUpperCase()}]`)} ${style.bold(i.title)}`,
@@ -81,7 +81,7 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
   }
 
   if (result.fixPlan.length > 0) {
-    out.push('', style.bold('Fix plan (most valuable first)'));
+    out.push('', style.cyan(style.bold('Fix plan (most valuable first)')));
     for (const step of result.fixPlan.slice(0, 12)) {
       out.push(
         `  ${String(step.order).padStart(2)}. ${paint(style, step.severity, step.severity.padEnd(8))} ${step.title} ${style.dim(`(${step.effort}, ${step.findingIds.length} finding${step.findingIds.length === 1 ? '' : 's'})`)}`,
@@ -96,7 +96,7 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
   }
 
   if (result.fixBundles.length > 0) {
-    out.push('', style.bold('Ready-to-paste fixes'));
+    out.push('', style.cyan(style.bold('Ready-to-paste fixes')));
     for (const b of result.fixBundles) {
       out.push(
         `  ${style.bold(b.title)} ${style.dim(`→ ${b.location}; resolves ${b.covers.length} finding(s)`)}`,
@@ -106,14 +106,14 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
     }
   }
 
-  out.push('', style.bold('Findings'));
+  out.push('', style.cyan(style.bold('Findings')));
   if (shown.length === 0)
     out.push(
       '  None at this level. That does not mean the system is free of problems (see "Not assessed").',
     );
   for (const f of shown) out.push('', ...renderFinding(f, style, options.verbose));
 
-  out.push('', style.bold('Not assessed by this scan'));
+  out.push('', style.cyan(style.bold('Not assessed by this scan')));
   for (const n of result.notAssessed) out.push(`  - ${n}`);
   return out.join('\n');
 }
