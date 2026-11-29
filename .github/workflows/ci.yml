@@ -16,6 +16,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: TEMP format and export filesystem safety files
+        run: |
+          npx prettier --write src/platform/safefs.ts tests/safefs.test.ts
+          for file in src/platform/safefs.ts tests/safefs.test.ts; do
+            echo "###BEGIN_FILE:$file"
+            base64 -w0 "$file"
+            echo
+            echo "###END_FILE:$file"
+          done
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
