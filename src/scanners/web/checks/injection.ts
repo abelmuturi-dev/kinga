@@ -61,10 +61,10 @@ export const injectionProbeCheck: WebCheck = {
             confidence: 'medium',
             category: 'injection',
             target: xss.finalUrl,
-            evidence: `The parameter "${name}" reflected unencoded SVG markup; no script ran in Kinga.`,
+            evidence: `Unencoded SVG markup was reflected for "${name}"; verify manually.`,
             verified: false,
             verification:
-              'Reflection was observed; confirm browser execution and HTML context manually.',
+              'Input reflection observed; verify execution and HTML context manually.',
           }),
         );
       }
@@ -92,10 +92,10 @@ export const injectionProbeCheck: WebCheck = {
               confidence: 'medium',
               category: 'injection',
               target: sql.finalUrl,
-              evidence: `A quote on "${name}" triggered a database error signature; no data was extracted.`,
+              evidence: `A quote on "${name}" triggered a database error signature.`,
               verified: false,
               verification:
-                'Error-based signal only; the parameter may be reflected or the error may be unrelated. Confirm manually before treating it as SQL injection.',
+                'Error signal may be unrelated; verify manually before classifying SQL injection.',
             }),
           );
         }
