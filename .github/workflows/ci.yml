@@ -19,7 +19,7 @@ jobs:
       - name: Temporary format diagnostics
         run: |
           npx prettier --write docs/benchmark-methodology.md docs/portswigger-knowledge-map.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts
-          git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts
+          git diff -- docs/benchmark-methodology.md docs/portswigger-knowledge-map.md src/engine/kb/taint.ts src/scanners/code/linetaint.ts || true
           echo '=== FORMAT OUTPUT: docs/benchmark-methodology.md ==='
           cat docs/benchmark-methodology.md
           echo '=== FORMAT OUTPUT: docs/portswigger-knowledge-map.md ==='
