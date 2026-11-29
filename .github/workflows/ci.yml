@@ -16,6 +16,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: Format code knowledge references
+        run: |
+          files=(src/engine/kb/code.ts README.md)
+          npx prettier --write "${files[@]}"
+          for file in "${files[@]}"; do
+            printf '\n###BEGIN_FILE:%s\n' "$file"
+            base64 -w0 "$file"
+            printf '\n###END_FILE:%s\n' "$file"
+          done
       - run: npm run check
       - run: npm run build
       - name: Kinga scans itself
