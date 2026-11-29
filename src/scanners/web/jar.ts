@@ -1,16 +1,19 @@
 /**
  * An origin-scoped session store for authenticated scans. It holds cookies and fixed request
  * headers (for example a bearer token) for exactly one origin; requests to any other origin, scheme
- * or port receive nothing. Values live in memory only and are never written to reports.
+ * or port receive nothing. Cookie path and Secure attributes are honoured. Values live in memory
+ * only and are never written to reports.
  */
 export class SessionJar {
   readonly cookies = new Map<string, string>();
   readonly headers = new Map<string, string>();
+  private readonly cookiePaths = new Map<string, string>();
+  private readonly secureCookies = new Set<string>();
 
   constructor(readonly origin: string) {}
 
-  /** Records cookies from `Set-Cookie` header values; empty values and expired cookies delete. */
-  ingest(setCookies: readonly string[]): void {
+  /** Records cookies from a response; empty values and expired cookies delete. */
+  ingest(setCookies: readonly string[], responseUrl?: URL): void {
     for (const raw of setCookies) {
       const parts = raw.split(';').map((p) => p.trim());
       const first = parts.shift() ?? '';
@@ -23,14 +26,41 @@ export class SessionJar {
       const expired =
         (maxAge !== undefined && Number.parseInt(maxAge.slice(8), 10) <= 0) ||
         (expires !== undefined && Date.parse(expires.slice(8)) < Date.now());
-      if (value === '' || value === '""' || expired) this.cookies.delete(name);
-      else this.cookies.set(name, value);
+      if (value === '' || value === '""' || expired) {
+        this.cookies.delete(name);
+        this.cookiePaths.delete(name);
+        this.secureCookies.delete(name);
+        continue;
+      }
+
+      const pathAttribute = parts.find((p) => /^path=/i.test(p))?.slice(5);
+      const requestPath = responseUrl?.pathname ?? '/';
+      const lastSlash = requestPath.lastIndexOf('/');
+      const defaultPath =
+        requestPath === '/' || lastSlash <= 0 ? '/' : requestPath.slice(0, lastSlash);
+      const cookiePath =
+        pathAttribute && pathAttribute.startsWith('/') ? pathAttribute : defaultPath;
+      this.cookies.set(name, value);
+      this.cookiePaths.set(name, cookiePath);
+      if (parts.some((p) => /^secure$/i.test(p))) this.secureCookies.add(name);
+      else this.secureCookies.delete(name);
     }
   }
 
-  cookieHeader(): string | null {
-    if (this.cookies.size === 0) return null;
-    return [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+  cookieHeader(url?: URL): string | null {
+    const target = url ?? new URL(this.origin);
+    const requestPath = target.pathname || '/';
+    const pairs: string[] = [];
+    for (const [name, value] of this.cookies) {
+      const cookiePath = this.cookiePaths.get(name) ?? '/';
+      const pathMatches =
+        cookiePath === '/' ||
+        requestPath === cookiePath ||
+        requestPath.startsWith(cookiePath.endsWith('/') ? cookiePath : `${cookiePath}/`);
+      if (!pathMatches || (this.secureCookies.has(name) && target.protocol !== 'https:')) continue;
+      pairs.push(`${name}=${value}`);
+    }
+    return pairs.length > 0 ? pairs.join('; ') : null;
   }
 
   appliesTo(url: URL): boolean {
