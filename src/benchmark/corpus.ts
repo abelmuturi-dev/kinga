@@ -95,6 +95,12 @@ const JUICE_SAFE_FIX_VARIANTS = new Set([
   'redirectChallenge_2',
 ]);
 
+// This challenge's designated fix removes a malicious allow-list entry but leaves the
+// generic substring-based redirect check vulnerable to attacker-controlled host suffixes.
+const JUICE_REMAINING_VULNERABLE_FIX_VARIANTS = new Set([
+  'redirectCryptoCurrencyChallenge_3_correct',
+]);
+
 // The exact downstream HTML sink for this variant has not yet been verified.
 const JUICE_UNRESOLVED_FIX_VARIANTS = new Set(['restfulXssChallenge_2']);
 
@@ -231,6 +237,8 @@ export async function juiceShopUnits(
     if (!fix?.[1]) continue;
     const key = fix[1];
     const variantId = `${key}_${fix[2]}`;
+    const fullVariantId = `${variantId}${fix[3] ?? ''}`;
+    const remainsVulnerable = JUICE_REMAINING_VULNERABLE_FIX_VARIANTS.has(fullVariantId);
     if (JUICE_UNSUPPORTED_KEYS.has(key) || JUICE_UNRESOLVED_FIX_VARIANTS.has(variantId)) {
       unevaluated++;
       continue;
@@ -245,12 +253,18 @@ export async function juiceShopUnits(
       id: `juice-shop:fix:${fix[1]}_${fix[2]}${fix[3] ? '_correct' : ''}`,
       app: 'juice-shop',
       file,
-      label: fix[3] || JUICE_SAFE_FIX_VARIANTS.has(variantId) ? 'safe' : 'vulnerable',
+      label: remainsVulnerable
+        ? 'vulnerable'
+        : fix[3] || JUICE_SAFE_FIX_VARIANTS.has(variantId)
+          ? 'safe'
+          : 'vulnerable',
       accepts,
       family: accepts[0] ?? 'injection',
-      provenance: fix[3]
-        ? 'Juice Shop coding challenge: the correct fix'
-        : JUICE_SAFE_FIX_VARIANTS.has(`${key}_${fix[2]}`)
+      provenance: remainsVulnerable
+        ? 'Manual review: the generic substring-based redirect remains vulnerable'
+        : fix[3]
+          ? 'Juice Shop coding challenge: the correct fix'
+          : JUICE_SAFE_FIX_VARIANTS.has(variantId)
           ? 'Manual review: safe for the labelled vulnerability family'
           : 'Juice Shop coding challenge: an incorrect fix that leaves the vulnerability',
     });
