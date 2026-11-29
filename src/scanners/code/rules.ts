@@ -287,7 +287,8 @@ export const CODE_RULES: CodeRule[] = [
     confidence: 'low',
     domain: 'code',
     category: 'cryptography',
-    pattern: /\b(?:outText|cipherText|encrypted|cipher)\s*\.\s*=\s*[^;\n]*\^\s*\$?(?:key|secret)\b/i,
+    pattern:
+      /\b(?:outText|cipherText|encrypted|cipher)\s*\.\s*=\s*[^;\n]*\^\s*\$?(?:key|secret)\b/i,
     appliesTo: anyCode,
     accept: (line) => !/^\s*(\/\/|#|\*)/.test(line),
   },
@@ -314,8 +315,7 @@ export const CODE_RULES: CodeRule[] = [
     pattern:
       /\b(?:url|redirectUrl|targetUrl)\.includes\s*\(\s*(?:escapeHTML\s*\(\s*)?(?:allowedUrl|allowlistUrl|allowed)\s*\)?\s*\)/,
     appliesTo: JS,
-    accept: (line) =>
-      !/^\s*(\/\/|#|\*)/.test(line) && !/\ballowed\s*=\s*allowed\s*&&/.test(line),
+    accept: (line) => !/^\s*(\/\/|#|\*)/.test(line) && !/\ballowed\s*=\s*allowed\s*&&/.test(line),
   },
   // ---------- Secrets ----------
   {
