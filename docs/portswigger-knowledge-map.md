@@ -26,6 +26,7 @@ Kinga's detection and remediation guidance is informed by the public PortSwigger
 | CSRF / CORS / clickjacking     | State-changing requests, credentialed cross-origin behavior, weak origin checks and framing policy                      | Anti-CSRF tokens or equivalent robust design, exact origin allow-lists, frame-ancestors                                    |
 | Deserialization / file parsing | Untrusted serialized object formats, XML entity expansion, parser options and unsafe archive handling                   | Avoid unsafe object deserialization; disable external entities; constrain parser and archive paths                         |
 | HTTP/API edge cases            | Request parsing inconsistencies, cache keys, host headers, WebSocket authorization, GraphQL depth/cost and race windows | Normalize consistently, authorize each operation, isolate cache variation and bound resource use                           |
+| Web LLM attacks | Direct/indirect prompt injection, excessive agency, unsafe tool/API calls and insecure model output handling | Treat model-accessible APIs as public, enforce server-side authorization and least privilege, require confirmation for sensitive actions, and validate outputs before they reach other systems |
 
 ## PortSwigger learning and validation references
 
@@ -44,8 +45,9 @@ Kinga's detection and remediation guidance is informed by the public PortSwigger
 - [Race conditions](https://portswigger.net/web-security/race-conditions)
 - [API testing](https://portswigger.net/web-security/api-testing)
 - [WebSockets](https://portswigger.net/web-security/websockets)
+- [Web LLM attacks and prompt injection](https://portswigger.net/web-security/llm-attacks)
 - [Insecure deserialization](https://portswigger.net/web-security/deserialization)
 
 ## Scope and attribution
 
-This knowledge map is original summary and engineering guidance. It links to PortSwigger's public resources rather than copying lesson text, lab solutions or payload collections. PortSwigger Academy is a learning source, not a license to claim that Kinga implements every topic. Each detection capability must be separately implemented, regression-tested and benchmarked. Dynamic, authorization, race-condition, cache and protocol-desynchronization issues often require runtime testing and manual review.
+This knowledge map is original summary and engineering guidance. It links to PortSwigger's public resources rather than copying lesson text, lab solutions or payload collections. PortSwigger Academy is a learning source, not a license to claim that Kinga implements every topic. Each detection capability must be separately implemented, regression-tested and benchmarked. Dynamic, authorization, race-condition, cache and protocol-desynchronization issues often require runtime testing and manual review. Web LLM attacks are documented for future coverage but are not currently detected by Kinga's conventional code taint engine.
