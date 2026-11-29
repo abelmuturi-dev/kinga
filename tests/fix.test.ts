@@ -216,12 +216,14 @@ describe('kinga fix', () => {
   it('cleans staged files and leaves sources unchanged when a staging write is interrupted', async () => {
     const originalWrite = FIX_FILE_OPS.writeFile.bind(FIX_FILE_OPS);
     let stagedWrites = 0;
-    const spy = vi.spyOn(FIX_FILE_OPS, 'writeFile').mockImplementation(async (file, data, options) => {
-      if (String(file).includes('.kinga-tmp-') && ++stagedWrites === 2) {
-        throw new Error('simulated interrupted staging write');
-      }
-      return originalWrite(file, data, options);
-    });
+    const spy = vi
+      .spyOn(FIX_FILE_OPS, 'writeFile')
+      .mockImplementation(async (file, data, options) => {
+        if (String(file).includes('.kinga-tmp-') && ++stagedWrites === 2) {
+          throw new Error('simulated interrupted staging write');
+        }
+        return originalWrite(file, data, options);
+      });
     try {
       const { ctx } = fakeContext(dir);
       expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
