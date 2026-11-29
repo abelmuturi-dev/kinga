@@ -32,9 +32,7 @@ const insecure: Handler = (req, res) => {
       'access-control-allow-origin': String(req.headers.origin ?? '*'),
       'access-control-allow-credentials': 'true',
     });
-    return res.end(
-      '<html><body><form method="post"><input type="password"></form></body></html>',
-    );
+    return res.end('<html><body><form method="post"><input type="password"></form></body></html>');
   }
   res.writeHead(404).end('nope');
 };
@@ -87,8 +85,7 @@ describe('web scan', () => {
         res.setHeader('content-type', 'text/html');
         res.setHeader('server', 'nginx');
         res.setHeader('cf-ray', 'test-ray-id');
-        if (q.includes("'"))
-          return void res.end('<html>SQLSTATE[42000]: syntax error</html>');
+        if (q.includes("'")) return void res.end('<html>SQLSTATE[42000]: syntax error</html>');
         if (q.includes('<svg/onload=alert(1)>'))
           return void res.end(`<html><body>${q}</body></html>`);
         res.end('<html><body>application</body></html>');
