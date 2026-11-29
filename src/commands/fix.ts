@@ -23,7 +23,12 @@ interface Planned {
 
 function isInside(root: string, file: string): boolean {
   const rel = path.relative(root, file);
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  return (
+    rel !== '' &&
+    rel !== '..' &&
+    !rel.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(rel)
+  );
 }
 
 function git(dir: string, ...args: string[]): string | null {
@@ -83,6 +88,7 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
   const root = path.resolve(ctx.cwd, positionals[0] ?? '.');
   if (!(await fs.stat(root).catch(() => null))?.isDirectory())
     throw new UserError(`Not a directory: ${root}`);
+  const rootReal = await fs.realpath(root);
   const onlyRules = new Set(strs(values, 'rule'));
   for (const r of onlyRules)
     if (!fixableRules().includes(r))
@@ -131,7 +137,16 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
       continue;
     }
     const stat = await fs.lstat(abs).catch(() => null);
-    if (!stat?.isFile() || stat.isSymbolicLink() || stat.size > 2_000_000) {
+    const resolved = await fs.realpath(abs).catch(() => null);
+    // lstat rejects a symlink at the leaf; realpath also catches symlinked parent
+    // directories that would otherwise escape the scanned project root.
+    if (
+      !stat?.isFile() ||
+      stat.isSymbolicLink() ||
+      stat.size > 2_000_000 ||
+      !resolved ||
+      !isInside(rootReal, resolved)
+    ) {
       unmatched++;
       continue;
     }
@@ -221,6 +236,12 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
   let applied = 0;
   for (const [file, items] of byFile) {
     const abs = path.resolve(root, file);
+    const resolved = await fs.realpath(abs).catch(() => null);
+    if (!resolved || !isInside(rootReal, resolved)) {
+      throw new UserError(
+        `Refusing to apply a fix through a symlink outside the project: ${file}`,
+      );
+    }
     const original = texts.get(file) ?? '';
     const result = applyEdits(
       original,
