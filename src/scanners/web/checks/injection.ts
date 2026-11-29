@@ -53,7 +53,7 @@ export const injectionProbeCheck: WebCheck = {
             rule: 'WEB-XSS-001',
             kb: 'xss-reflected',
             title: 'Potential reflected cross-site scripting',
-            severity: 'high',
+            severity: 'medium',
             confidence: 'medium',
             category: 'injection',
             target: xss.finalUrl,
