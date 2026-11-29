@@ -21,6 +21,12 @@ interface Planned {
   edit: LineEdit;
 }
 
+export const FIX_FILE_OPS = {
+  writeFile: (file: string, data: string, options: { mode: number; flag: 'wx' }) =>
+    fs.writeFile(file, data, options),
+  rename: (oldPath: string, newPath: string) => fs.rename(oldPath, newPath),
+};
+
 function isInside(root: string, file: string): boolean {
   const rel = path.relative(root, file);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
@@ -280,7 +286,7 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
       if (result.applied.length === 0) continue;
       const mode = (await fs.stat(abs)).mode;
       const tmp = `${abs}.kinga-tmp-${process.pid}`;
-      await fs.writeFile(tmp, result.text, { mode, flag: 'wx' });
+      await FIX_FILE_OPS.writeFile(tmp, result.text, { mode, flag: 'wx' });
       staged.push({ file, abs, tmp, original, mode, result });
     }
   } catch (error) {
@@ -293,7 +299,7 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
   const renamed: typeof staged = [];
   try {
     for (const item of staged) {
-      await fs.rename(item.tmp, item.abs);
+      await FIX_FILE_OPS.rename(item.tmp, item.abs);
       renamed.push(item);
     }
   } catch (error) {
@@ -303,8 +309,8 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
     for (const item of [...renamed].reverse()) {
       const rollback = `${item.abs}.kinga-rollback-${process.pid}`;
       try {
-        await fs.writeFile(rollback, item.original, { mode: item.mode, flag: 'wx' });
-        await fs.rename(rollback, item.abs);
+        await FIX_FILE_OPS.writeFile(rollback, item.original, { mode: item.mode, flag: 'wx' });
+        await FIX_FILE_OPS.rename(rollback, item.abs);
       } catch (rollbackError) {
         const stat = await fs.lstat(rollback).catch(() => null);
         const contents =
