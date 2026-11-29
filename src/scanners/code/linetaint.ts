@@ -430,8 +430,8 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
           const index = match.index ?? 0;
           const before = raw.slice(0, index).trimEnd();
           const after = raw.slice(index + match[0].length).trimStart();
-          const quotedLiteral = /['"]\\{?$/.test(before) && /^\\}?[^'"]*['"]/.test(after);
-          const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
+          const quotedLiteral = /['"]\{?$/.test(before) && /^\}?[^'"]*['"]/.test(after);
+          const quotedConcat = /['"]["']?\s*\.$/.test(before) && /^\.\s*["']/.test(after);
           return quotedLiteral || quotedConcat;
         });
       if (t.escaped && context === 'sql' && quoted) continue;
