@@ -81,9 +81,7 @@ function cleanHost(host: string): string {
 }
 
 function isPrivateOrLoopback(address: string, family: 4 | 6): boolean {
-  return family === 4
-    ? privateV4.check(address, 'ipv4')
-    : privateV6.check(address, 'ipv6');
+  return family === 4 ? privateV4.check(address, 'ipv4') : privateV6.check(address, 'ipv6');
 }
 
 function isBlocked(address: string, family: 4 | 6): boolean {
