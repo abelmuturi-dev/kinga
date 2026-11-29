@@ -227,6 +227,15 @@ describe('session jar', () => {
     expect(jar.appliesTo(new URL('https://a.test:8443/p'))).toBe(false);
     expect(jar.appliesTo(new URL('http://a.test/p'))).toBe(false);
   });
+
+  it('honours cookie Path and Secure attributes', () => {
+    const jar = new SessionJar('https://a.test');
+    jar.ingest(['admin=1; Path=/admin; Secure'], new URL('https://a.test/login'));
+    expect(jar.cookieHeader(new URL('https://a.test/admin/users'))).toBe('admin=1');
+    expect(jar.cookieHeader(new URL('https://a.test/public'))).toBeNull();
+    expect(jar.cookieHeader(new URL('http://a.test/admin'))).toBeNull();
+  });
+  });
 });
 
 describe('authenticated scan', () => {
