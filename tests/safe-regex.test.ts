@@ -18,7 +18,7 @@ describe('safe custom regular expressions', () => {
   });
 
   it('rejects backreferences instead of falling back to native RegExp', () => {
-    expect(() => compileSafePattern('^(a+)\\\\1$')).toThrow();
+    expect(() => compileSafePattern('^(a+)\\1$')).toThrow();
   });
 
   it('supports linear-time look-behind syntax', () => {
@@ -32,8 +32,8 @@ describe('safe custom regular expressions', () => {
   });
 
   it('uses the safe engine for file selectors too', () => {
-    const selector = compileSafePattern('\\\\.(?:js|ts)$');
+    const selector = compileSafePattern('\\.(?:js|ts)$');
     expect(selector.test('src/app.ts')).toBe(true);
-    expect(() => compileSafePattern('(?=\\\\.js$)')).toThrow();
+    expect(() => compileSafePattern('(?=\\.js$)')).toThrow();
   });
 });
