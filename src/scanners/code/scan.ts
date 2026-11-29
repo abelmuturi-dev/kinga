@@ -110,7 +110,7 @@ export async function runCodeScan(
         continue;
       }
       for (const rule of applicable) {
-        const m = new RegExp(rule.pattern.source, rule.pattern.flags.replace('g', '')).exec(line);
+        const m = rule.pattern.exec(line);
         if (!m) continue;
         if (rule.accept && !rule.accept(line, m)) continue;
         const key = `${rule.id}:${i}`;
