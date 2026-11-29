@@ -31,6 +31,7 @@ export interface ScanRequest {
       | 'maxPages'
       | 'insecure'
       | 'auth'
+      | 'session'
     >
   >;
   config: KingaConfig;
@@ -45,8 +46,8 @@ export interface ScanRequest {
 
 export const NOT_ASSESSED: readonly string[] = [
   'Business-logic flaws and broken access control between users (needs an understanding of what each user may do)',
-  'Multi-step login and identity-provider flows (web scans support only explicit, exact-origin Authorization or Cookie headers)',
-  'Interprocedural and path-sensitive data flow (the AST taint pass is conservative and intraprocedural)',
+  'Single sign-on and identity-provider redirect flows, CAPTCHAs and push-approval MFA (web scans can sign in with a login form or JSON API plus a typed or TOTP code, or use an explicit Authorization/Cookie header)',
+  'Path-sensitive data flow, dynamic dispatch and framework behaviour (taint tracking follows functions and files in JavaScript/TypeScript and variables within one PHP/Python file, but does not understand validation branches)',
   'Vulnerabilities in dependency versions that are not in the bundled advisory snapshot (run npm audit / pip-audit / OSV-Scanner too)',
   'Network-level exposure, firewall rules and cloud account configuration (only IaC files are read)',
   'Denial-of-service resilience, race conditions and cryptographic protocol implementation bugs',

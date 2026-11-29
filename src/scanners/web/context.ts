@@ -1,5 +1,6 @@
 import type { RawFinding } from '../../core/types.js';
 import type { HttpClient, HttpResult, Snapshot } from './http.js';
+import type { SessionInfo } from './session.js';
 import type { LegacyProtocolResult, TlsInfo } from './tls.js';
 
 export type WebLevel = 'passive' | 'active';
@@ -27,6 +28,8 @@ export interface WebContext {
   notFoundProbe: Snapshot | null;
   /** Certificate error seen when the first request was made with verification on. */
   certificateError: { code: string; message: string } | null;
+  /** Set when the scan signed in; pages were then fetched as that user. */
+  session: SessionInfo | null;
   notes: string[];
   now: Date;
 }

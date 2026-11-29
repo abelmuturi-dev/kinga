@@ -7,6 +7,8 @@ import { BUILTIN_WEB_CHECKS } from './checks/index.js';
 import { isHtml, isLocalHost, type WebCheck, type WebContext, type WebLevel } from './context.js';
 import { findTags, resolveUrl } from './html.js';
 import { BudgetExceeded, HttpClient, isFailure, type HttpResult, type Snapshot } from './http.js';
+import { SessionJar } from './jar.js';
+import { establishSession, type SessionOptions } from './session.js';
 import { probeLegacyProtocol, probeTls, probeTls13 } from './tls.js';
 
 export interface WebScanOptions {
@@ -24,6 +26,8 @@ export interface WebScanOptions {
   now?: Date;
   /** Optional credentials, sent only to the explicitly configured origin. */
   auth?: { origin: string; headerName: 'authorization' | 'cookie'; headerValue: string };
+  /** Sign in with a login form/API (and a one-time code) before scanning. */
+  session?: SessionOptions;
   /** Extra checks from plugins. */
   extraChecks?: readonly WebCheck[];
 }
@@ -69,13 +73,14 @@ export function normalizeTarget(input: string): URL {
 const SKIP_LINK =
   /(log-?out|sign-?out|delete|remove|destroy|unsubscribe|reset|checkout|\.(png|jpe?g|gif|svg|ico|css|js|map|pdf|zip|gz|mp4|mp3|woff2?|ttf|eot|webp)(\?|$))/i;
 
-function extractLinks(page: Snapshot, origin: string): string[] {
+function extractLinks(page: Snapshot, origin: string, avoid: readonly RegExp[] = []): string[] {
   const out = new Set<string>();
   for (const a of findTags(page.body, 'a')) {
     const href = a.attrs['href'];
     if (!href) continue;
     const u = resolveUrl(href, page.finalUrl);
     if (!u || u.origin !== origin || SKIP_LINK.test(u.pathname + u.search)) continue;
+    if (avoid.some((r) => r.test(u.pathname))) continue;
     u.hash = '';
     out.add(u.toString());
   }
@@ -114,6 +119,29 @@ export async function runWebScan(
     );
   }
 
+  const sessionOptions = options.session;
+  if (sessionOptions) {
+    if (options.auth)
+      throw new UserError(
+        'Use either the KINGA_AUTH_* header variables or --auth-config, not both.',
+      );
+    if (sessionOptions.config.origin !== target.origin)
+      throw new UserError(
+        `The auth config is for ${sessionOptions.config.origin} but the target is ${target.origin}. Credentials are only ever sent to the configured origin.`,
+      );
+    if (!options.authorized)
+      throw new UserError(
+        'Authenticated scanning always requires explicit --authorized confirmation.',
+      );
+    if (target.protocol !== 'https:' && !loopback)
+      throw new UserError('Credentials are never sent to non-loopback HTTP targets; use HTTPS.');
+    if (options.insecure)
+      throw new UserError(
+        'Authenticated scans cannot use --insecure; valid TLS certificate verification is required.',
+      );
+  }
+  const jar = sessionOptions ? new SessionJar(sessionOptions.config.origin) : undefined;
+
   const client = new HttpClient({
     timeoutMs: options.timeoutMs,
     maxBodyBytes: 1_500_000,
@@ -123,6 +151,7 @@ export async function runWebScan(
     insecure: options.insecure,
     sleep: options.sleep,
     ...(scopedAuth ? { auth: scopedAuth } : {}),
+    ...(jar ? { session: jar } : {}),
   });
   const ctx: WebContext = {
     target,
@@ -138,9 +167,18 @@ export async function runWebScan(
     wellKnown: new Map(),
     notFoundProbe: null,
     certificateError: null,
+    session: null,
     notes: [],
     now: options.now ?? new Date(),
   };
+
+  if (sessionOptions && jar) {
+    // Errors here (bad credentials, missing code) abort the scan: an unauthenticated scan is not what was asked for.
+    ctx.session = await establishSession(client, jar, sessionOptions);
+    ctx.notes.push(
+      `Signed in as ${ctx.session.accountLabel}${ctx.session.usedMfa ? ' with a verification code' : ''}; pages were fetched as that user. ${options.level === 'active' ? '' : 'Use --level active to also crawl pages behind the login.'}`.trim(),
+    );
+  }
 
   try {
     await collect(ctx, options);
@@ -258,7 +296,7 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
   }
 
   const seen = new Set<string>([first.finalUrl]);
-  const queue = extractLinks(first, target.origin);
+  const queue = extractLinks(first, target.origin, ctx.session?.avoid);
   while (queue.length > 0 && ctx.pages.length < options.maxPages) {
     const next = queue.shift();
     if (next === undefined || seen.has(next)) continue;
@@ -274,6 +312,7 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
     if (res.status >= 400) continue;
     if (!isHtml(res)) continue;
     ctx.pages.push(res);
-    for (const link of extractLinks(res, target.origin)) if (!seen.has(link)) queue.push(link);
+    for (const link of extractLinks(res, target.origin, ctx.session?.avoid))
+      if (!seen.has(link)) queue.push(link);
   }
 }

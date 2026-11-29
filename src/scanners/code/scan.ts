@@ -12,7 +12,8 @@ import { scanDependencies } from '../deps/scan.js';
 import type { AdvisoryDb } from '../deps/advisories.js';
 import { configFindings } from './config.js';
 import { CODE_RULES, type CodeRule } from './rules.js';
-import { analyseTaint } from './taint.js';
+import { analyseLineTaint } from './linetaint.js';
+import { analyseTaintProject } from './taint.js';
 
 export interface CodeScanOptions {
   maxFileBytes: number;
@@ -134,8 +135,9 @@ export async function runCodeScan(
     }
   });
 
-  // AST-assisted, intraprocedural taint candidates for JavaScript and TypeScript.
-  // This supplements regex rules; it does not claim interprocedural proof.
+  // AST-assisted taint candidates for JavaScript and TypeScript. All eligible files are analysed
+  // together so flows can be followed across function and file boundaries.
+  const taintInputs: Array<{ path: string; text: string }> = [];
   await mapLimit(targets, 8, async (file) => {
     if (
       !/\.(?:[cm]?[jt]sx?)$/i.test(file.path) ||
@@ -143,21 +145,57 @@ export async function runCodeScan(
       isDocOrExample(file.path)
     )
       return;
-    let sourceText: string;
     try {
-      sourceText = (
-        await readTextFile(inventory.root, file.path, {
-          maxBytes: options.maxFileBytes,
-        })
+      const text = (
+        await readTextFile(inventory.root, file.path, { maxBytes: options.maxFileBytes })
       ).text;
+      taintInputs.push({ path: file.path, text });
     } catch {
       return;
     }
-    for (const flow of analyseTaint(sourceText, file.path)) {
+  });
+  for (const flow of analyseTaintProject(taintInputs)) {
+    findings.push({
+      rule: flow.rule,
+      kb: flow.kb,
+      title: `Untrusted input reaches ${flow.sink}() (${flow.class})`,
+      severity: flow.severity,
+      confidence: flow.confidence,
+      domain: 'code',
+      category: 'taint-analysis',
+      target: flow.file,
+      line: flow.line,
+      evidence: flow.evidence,
+      verified: false,
+      verification: `Heuristic data-flow trace, not proof: ${flow.trace.join(' → ')}. The analysis does not understand validation branches, so confirm that nothing between input and sink neutralises the value.`,
+      facts: {
+        taintClass: flow.class,
+        interprocedural: flow.interprocedural,
+        crossFile: flow.crossFile,
+      },
+    });
+  }
+
+  // PHP and Python: variable-tracking taint pass (text-level heuristic).
+  await mapLimit(targets, 8, async (file) => {
+    if (
+      !/\.(?:php\d?|phtml|inc|py)$/i.test(file.path) ||
+      isTestFile(file.path) ||
+      isDocOrExample(file.path)
+    )
+      return;
+    let text: string;
+    try {
+      text = (await readTextFile(inventory.root, file.path, { maxBytes: options.maxFileBytes }))
+        .text;
+    } catch {
+      return;
+    }
+    for (const flow of analyseLineTaint(text, file.path)) {
       findings.push({
         rule: flow.rule,
-        kb: 'tainted-input',
-        title: `Potential untrusted input reaching ${flow.sink}`,
+        kb: flow.kb,
+        title: `Untrusted input reaches ${flow.sink} (${flow.class})`,
         severity: flow.severity,
         confidence: flow.confidence,
         domain: 'code',
@@ -167,7 +205,8 @@ export async function runCodeScan(
         evidence: flow.evidence,
         verified: false,
         verification:
-          'AST-based intraprocedural taint candidate. Review sanitization, validation and control flow; this analysis does not prove exploitability.',
+          'Heuristic variable-tracking trace within one file, not proof. It does not follow functions or understand validation branches, so confirm that nothing neutralises the value before the sink.',
+        facts: { taintClass: flow.class, interprocedural: false, crossFile: false },
       });
     }
   });

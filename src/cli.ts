@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { BRAND } from './brand.js';
 import { askCommand, explainCommand, topicsCommand } from './commands/explain.js';
 import { assuranceCommand } from './commands/assurance.js';
+import { fixCommand } from './commands/fix.js';
 import { watchCommand } from './commands/watch.js';
 import {
   baselineCommand,
@@ -30,6 +31,7 @@ const COMMANDS: Record<string, Handler> = {
   init: initCommand,
   assurance: assuranceCommand,
   watch: watchCommand,
+  fix: fixCommand,
 };
 
 /** Runs the CLI and returns the process exit code. Never calls process.exit itself. */

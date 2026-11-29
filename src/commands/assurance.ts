@@ -1,4 +1,5 @@
 import { homedir } from 'node:os';
+import { corpusCommand } from './corpus.js';
 import { CODE_RULES } from '../scanners/code/rules.js';
 import { evaluateBenchmark } from '../benchmark/metrics.js';
 import { runRuleFixtureBenchmark, RULE_FIXTURES } from '../benchmark/fixtures.js';
@@ -28,7 +29,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
   const [action, ...rest] = args;
   if (!action)
     throw new UsageError(
-      'Usage: kinga assurance <benchmark|sbom|osv|dns|js|api|api-probe|graphql|git-secrets|fix-preview|compare|compliance|history|rephrase> ...',
+      'Usage: kinga assurance <benchmark|corpus|sbom|osv|dns|js|api|api-probe|graphql|git-secrets|fix-preview|compare|compliance|history|rephrase> ...',
     );
   if (action === 'benchmark') {
     const cases = runRuleFixtureBenchmark();
@@ -53,6 +54,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
     );
     return 0;
   }
+  if (action === 'corpus') return corpusCommand(rest, ctx);
   if (action === 'sbom') {
     const root = path.resolve(ctx.cwd, rest[0] ?? '.');
     const output = rest[1] ? path.resolve(ctx.cwd, rest[1]) : path.join(ctx.cwd, 'bom.json');

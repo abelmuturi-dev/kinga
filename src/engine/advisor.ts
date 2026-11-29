@@ -9,13 +9,21 @@ import type {
   StackKey,
 } from '../core/types.js';
 import { CODE_TOPICS } from './kb/code.js';
+import { SESSION_TOPICS } from './kb/session.js';
+import { TAINT_TOPICS } from './kb/taint.js';
 import { INFRA_TOPICS } from './kb/infra.js';
 import { OWASP_NAMES, type Topic, type TopicMap } from './kb/types.js';
 import { WEB_TOPICS } from './kb/web.js';
 import { compatibleKeys } from './stack.js';
 import { createHash } from 'node:crypto';
 
-export const TOPICS: TopicMap = { ...WEB_TOPICS, ...CODE_TOPICS, ...INFRA_TOPICS };
+export const TOPICS: TopicMap = {
+  ...WEB_TOPICS,
+  ...SESSION_TOPICS,
+  ...CODE_TOPICS,
+  ...TAINT_TOPICS,
+  ...INFRA_TOPICS,
+};
 
 const FALLBACK: Topic = {
   cwe: [],

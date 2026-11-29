@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- Taint engine: interprocedural and cross-file data flow for JavaScript/TypeScript with traces;
+  variable taint for PHP and Python; new rules CODE-TAINT-001 to 009 and advisor topics.
+- `kinga fix`: safe automatic fixes for TLS verification, `yaml.safe_load`, cookie flags,
+  `rel=noopener` and vulnerable dependency bumps, as a diff; `--apply` with git-dirty refusal,
+  backups and re-scan verification.
+- `kinga assurance corpus`: evaluation against pinned OWASP Juice Shop and DVWA snapshots.
+- Authenticated scanning: `--auth-config` login (form/JSON, CSRF, TOTP, `--auth-code`), one attempt,
+  avoid paths, session fixation check (WEB-SES-001/002).
+
 ## 0.1.0
 
 First release. Kinga is a security framework derived from the Mia Code code base.

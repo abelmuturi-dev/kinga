@@ -1,5 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
+import type { SessionJar } from './jar.js';
 
 export interface HttpOptions {
   timeoutMs: number;
@@ -14,6 +15,8 @@ export interface HttpOptions {
   sleep: (ms: number) => Promise<void>;
   /** Optional credential header, sent only to this exact origin. */
   auth?: { origin: string; headerName: 'authorization' | 'cookie'; headerValue: string };
+  /** Cookies and headers for one origin, filled by a login flow. */
+  session?: SessionJar;
 }
 
 export interface Hop {
@@ -89,6 +92,12 @@ export interface RequestInit {
    * is analysed in memory and never written to a report.
    */
   peekBytes?: number;
+  /**
+   * Request body. Only the login flow may send one, and only to the session origin; the client throws
+   * for anything else. Redirects after a body-bearing request are followed with GET.
+   */
+  body?: string;
+  contentType?: string;
 }
 
 /**
@@ -115,11 +124,20 @@ export class HttpClient {
     const hops: Hop[] = [];
     let current = url;
     for (let i = 0; i <= 5; i++) {
+      const sendBody = i === 0 && init.body !== undefined;
       const once = await this.once(
         current,
-        init.method ?? 'GET',
-        init.headers ?? {},
+        sendBody
+          ? (init.method ?? 'POST')
+          : i > 0 && init.body !== undefined
+            ? 'GET'
+            : (init.method ?? 'GET'),
+        {
+          ...(init.headers ?? {}),
+          ...(sendBody && init.contentType ? { 'content-type': init.contentType } : {}),
+        },
         init.peekBytes,
+        sendBody ? init.body : undefined,
       );
       if (isFailure(once)) {
         this.failures.push(once);
@@ -147,18 +165,33 @@ export class HttpClient {
     throw new Error('unreachable');
   }
 
+  /** Cookie and fixed headers for the session origin only; nothing for any other origin. */
+  private sessionHeaders(url: URL): Record<string, string> {
+    const session = this.options.session;
+    if (!session || !session.appliesTo(url)) return {};
+    const out: Record<string, string> = Object.fromEntries(session.headers);
+    const cookie = session.cookieHeader();
+    if (cookie) out['cookie'] = cookie;
+    return out;
+  }
+
   private async once(
     url: string,
     method: string,
     headers: Record<string, string>,
     peekBytes?: number,
+    body?: string,
   ): Promise<Snapshot | HttpFailure> {
     if (this.requests >= this.options.maxRequests)
       throw new BudgetExceeded(this.options.maxRequests);
     if (this.requests > 0 && this.options.delayMs > 0)
       await this.options.sleep(this.options.delayMs);
-    this.requests++;
     const parsed = new URL(url);
+    if (body !== undefined && (!this.options.session || !this.options.session.appliesTo(parsed)))
+      throw new Error('Request bodies are only sent by the login flow, to the configured origin.');
+    if (body !== undefined && body.length > 16_384)
+      throw new Error('Login request body is unexpectedly large.');
+    this.requests++;
     const lib = parsed.protocol === 'https:' ? https : http;
     const started = Date.now();
 
@@ -189,6 +222,7 @@ export class HttpClient {
             'accept-encoding': 'identity',
             connection: 'close',
             ...headers,
+            ...this.sessionHeaders(parsed),
             ...(this.options.auth && parsed.origin === this.options.auth.origin
               ? { [this.options.auth.headerName]: this.options.auth.headerValue }
               : {}),
@@ -225,6 +259,8 @@ export class HttpClient {
               if (value === undefined) continue;
               headerMap.set(name.toLowerCase(), Array.isArray(value) ? value : [String(value)]);
             }
+            if (this.options.session?.appliesTo(parsed))
+              this.options.session.ingest(headerMap.get('set-cookie') ?? []);
             done({
               url,
               finalUrl: url,
@@ -251,7 +287,7 @@ export class HttpClient {
         fail(error);
       });
       req.on('error', fail);
-      req.end();
+      req.end(body);
     });
   }
 }

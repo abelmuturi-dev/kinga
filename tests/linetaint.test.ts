@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { analyseLineTaint } from '../src/scanners/code/linetaint.js';
+
+const classes = (text: string, file: string): string[] =>
+  analyseLineTaint(text, file).map((f) => `${f.class}@${f.line}`);
+
+describe('PHP taint', () => {
+  it('follows a request value through interpolation into a query', () => {
+    const php = [
+      '<?php',
+      '$id = $_REQUEST[ "id" ];',
+      '$query = "SELECT * FROM users WHERE user_id = \'$id\';";',
+      '$result = mysqli_query($conn, $query);',
+    ].join('\n');
+    expect(classes(php, 'a.php')).toEqual(['sql@4']);
+  });
+
+  it('treats escaping without quotes as still injectable, but not inside quotes', () => {
+    const bare =
+      '<?php\n$id = $_POST["id"];\n$id = mysqli_real_escape_string($c, $id);\n$q = "SELECT * FROM u WHERE id = $id;";\nmysqli_query($c, $q);';
+    expect(classes(bare, 'a.php')).toEqual(['sql@5']);
+    const quoted =
+      '<?php\n$id = $_POST["id"];\n$id = mysqli_real_escape_string($c, $id);\n$q = "SELECT * FROM u WHERE id = \'$id\';";\nmysqli_query($c, $q);';
+    expect(classes(quoted, 'a.php')).toEqual([]);
+  });
+
+  it('is quiet for casts, prepared statements and html escaping', () => {
+    const php = [
+      '<?php',
+      '$id = (int) $_GET["id"];',
+      '$q = "SELECT * FROM u WHERE id = $id";',
+      'mysqli_query($c, $q);',
+      '$st = $db->prepare("SELECT * FROM u WHERE id = :id");',
+      'echo htmlspecialchars($_GET["name"]);',
+    ].join('\n');
+    expect(classes(php, 'a.php')).toEqual([]);
+  });
+
+  it('detects reflected output, redirects, commands and includes', () => {
+    const php = [
+      '<?php',
+      '$html .= "<pre>Hello " . $_GET["name"] . "</pre>";',
+      'header("location: " . $_GET["redirect"]);',
+      'shell_exec("ping " . $_REQUEST["ip"]);',
+      'include($_GET["page"]);',
+    ].join('\n');
+    expect(classes(php, 'a.php').sort()).toEqual(['command@4', 'path@5', 'redirect@3', 'xss@2']);
+  });
+
+  it('clears a variable that is validated', () => {
+    const php =
+      '<?php\n$ip = $_REQUEST["ip"];\nif (is_numeric($ip)) {\n  shell_exec("ping " . $ip);\n}';
+    expect(classes(php, 'a.php')).toEqual([]);
+  });
+
+  it('flags an upload handler with no type or content validation', () => {
+    const bad =
+      '<?php\n$p = "up/" . basename($_FILES["f"]["name"]);\nmove_uploaded_file($_FILES["f"]["tmp_name"], $p);';
+    expect(classes(bad, 'u.php')).toEqual(['upload@3']);
+    const good = `${bad}\n$info = getimagesize($_FILES["f"]["tmp_name"]);`;
+    expect(classes(good, 'u.php')).toEqual([]);
+  });
+
+  it('does not carry taint across function boundaries or into unrelated results', () => {
+    const php =
+      '<?php\nfunction a() { $x = $_GET["x"]; }\nfunction b() { echo $x; }\n$r = mysqli_query($c, "SELECT 1");\necho $r;';
+    expect(classes(php, 'a.php')).toEqual([]);
+  });
+});
+
+describe('Python taint', () => {
+  it('follows request data into execute() but not bound parameters', () => {
+    const bad =
+      'def h():\n    name = request.args.get("n")\n    q = f"SELECT * FROM t WHERE n = \'{name}\'"\n    cur.execute(q)\n';
+    expect(classes(bad, 'a.py')).toEqual(['sql@4']);
+    const good =
+      'def h():\n    name = request.args.get("n")\n    cur.execute("SELECT * FROM t WHERE n = %s", (name,))\n';
+    expect(classes(good, 'a.py')).toEqual([]);
+  });
+
+  it('detects command, deserialisation, redirect and SSRF sinks', () => {
+    const py = [
+      'def h():',
+      '    host = request.form["h"]',
+      '    os.system("ping " + host)',
+      '    pickle.loads(request.data)',
+      '    return redirect(request.args["next"])',
+      '    requests.get(request.args["u"])',
+    ].join('\n');
+    expect(classes(py, 'a.py').sort()).toEqual([
+      'command@3',
+      'deserialization@4',
+      'redirect@5',
+      'ssrf@6',
+    ]);
+  });
+
+  it('respects coercion and escaping helpers', () => {
+    const py =
+      'def h():\n    n = int(request.args["n"])\n    cur.execute("SELECT * FROM t WHERE id = " + str(n))\n    return "<p>" + escape(request.args["x"]) + "</p>"\n';
+    expect(classes(py, 'a.py')).toEqual([]);
+  });
+
+  it('ignores other languages', () => {
+    expect(classes('$id = $_GET["id"];', 'a.txt')).toEqual([]);
+  });
+});

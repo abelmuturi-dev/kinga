@@ -16,6 +16,8 @@ export interface Context {
   print(line?: string): void;
   /** Writes a line to stderr. */
   printErr(line: string): void;
+  /** Asks the person a question on an interactive terminal; absent when input is not a TTY. */
+  prompt?: (question: string) => Promise<string>;
 }
 
 export function createDefaultContext(): Context {
@@ -34,5 +36,18 @@ export function createDefaultContext(): Context {
     printErr: (line) => {
       process.stderr.write(`${redact(line)}\n`);
     },
+    ...(process.stdin.isTTY
+      ? {
+          prompt: (question: string): Promise<string> =>
+            new Promise((resolve) => {
+              process.stderr.write(question);
+              process.stdin.setEncoding('utf8');
+              process.stdin.once('data', (chunk) => {
+                process.stdin.pause();
+                resolve(String(chunk).replace(/\r?\n$/, ''));
+              });
+            }),
+        }
+      : {}),
   };
 }

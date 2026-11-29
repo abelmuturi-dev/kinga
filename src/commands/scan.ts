@@ -12,6 +12,7 @@ import {
   REPORT_FORMATS,
   type ReportFormat,
 } from '../report/index.js';
+import { loadAuthConfig } from '../scanners/web/auth-config.js';
 import { flag, parseFlags, str, strs } from './flags.js';
 
 const SCAN_FLAGS = {
@@ -19,6 +20,8 @@ const SCAN_FLAGS = {
   url: { type: 'string', short: 'u', multiple: true },
   level: { type: 'string' },
   authorized: { type: 'boolean' },
+  'auth-config': { type: 'string' },
+  'auth-code': { type: 'string' },
   insecure: { type: 'boolean' },
   format: { type: 'string', short: 'f' },
   output: { type: 'string', short: 'o' },
@@ -163,6 +166,36 @@ export async function runScanCommand(args: string[], ctx: Context, mode: Mode): 
     };
   }
 
+  const authConfigPath = str(values, 'auth-config');
+  let session:
+    | {
+        config: Awaited<ReturnType<typeof loadAuthConfig>>;
+        env: NodeJS.ProcessEnv;
+        code: string | undefined;
+        prompt: Context['prompt'];
+        sleep: Context['sleep'];
+      }
+    | undefined;
+  if (authConfigPath !== undefined) {
+    if (web.length === 0) throw new UsageError('--auth-config applies to web targets only.');
+    if (web.length > 1)
+      throw new UsageError(
+        'Authenticated scans take one URL at a time, so credentials reach only one origin.',
+      );
+    if (auth)
+      throw new UsageError(
+        'Use either the KINGA_AUTH_* header variables or --auth-config, not both.',
+      );
+    session = {
+      config: await loadAuthConfig(path.resolve(ctx.cwd, authConfigPath)),
+      env: ctx.env,
+      code: str(values, 'auth-code'),
+      prompt: ctx.prompt,
+      sleep: ctx.sleep,
+    };
+  } else if (str(values, 'auth-code') !== undefined)
+    throw new UsageError('--auth-code needs --auth-config.');
+
   if (web.length > 0) {
     ctx.printErr(
       ctx.style.dim(
@@ -181,6 +214,7 @@ export async function runScanCommand(args: string[], ctx: Context, mode: Mode): 
       authorized: flag(values, 'authorized'),
       insecure: flag(values, 'insecure'),
       ...(auth ? { auth } : {}),
+      ...(session ? { session } : {}),
       ...(maxRequests !== undefined ? { maxRequests } : {}),
       ...(maxPages !== undefined ? { maxPages } : {}),
       ...(delayMs !== undefined ? { delayMs } : {}),

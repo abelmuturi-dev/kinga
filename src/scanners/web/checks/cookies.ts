@@ -58,7 +58,8 @@ export const cookieChecks: WebCheck = {
   run(ctx: WebContext): RawFinding[] {
     const out: RawFinding[] = [];
     const seen = new Set<string>();
-    for (const page of ctx.pages) {
+    // Cookies set by the login flow count too: that is where the session cookie is issued.
+    for (const page of [...ctx.pages, ...(ctx.session?.responses ?? [])]) {
       const https = page.finalUrl.startsWith('https:');
       for (const raw of page.setCookies) {
         const cookie = parseSetCookie(raw);
