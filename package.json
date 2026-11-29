@@ -48,6 +48,7 @@
     "vitest": "^5.0.4"
   },
   "dependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "re2js": "2.10.0"
   }
 }
