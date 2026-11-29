@@ -25,6 +25,7 @@ export interface ScanRequest {
       WebScanOptions,
       | 'level'
       | 'authorized'
+      | 'allowPrivateNetwork'
       | 'timeoutMs'
       | 'delayMs'
       | 'maxRequests'
