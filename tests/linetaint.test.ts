@@ -45,6 +45,10 @@ describe('PHP taint', () => {
     ].join('\n');
     expect(classes(php, 'a.php')).toEqual(['sql@4']);
 
+    const weakSqlEscape =
+      '<?php\\n$id = addslashes($_GET["id"]);\\n$q = "SELECT * FROM users WHERE id = \'" . $id . "\'";\\nmysqli_query($conn, $q);';
+    expect(classes(weakSqlEscape, 'a.php')).toEqual(['sql@4']);
+
     const shellSafe =
       '<?php\n$arg = escapeshellarg($_GET["host"]);\nshell_exec("ping " . $arg);';
     expect(classes(shellSafe, 'a.php')).toEqual([]);
