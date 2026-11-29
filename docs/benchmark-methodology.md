@@ -6,79 +6,74 @@ Run the deterministic built-in rule fixture benchmark:
 kinga assurance benchmark
 ```
 
-The command evaluates the shipped pattern rules against version-controlled positive and negative
+The command evaluates shipped pattern rules against version-controlled positive and negative
 source-line fixtures. It reports true positives, false positives, false negatives, true negatives,
-precision, recall, F1 and per-rule metrics. The test suite runs the same fixture set during CI.
+precision, recall, F1 and per-rule metrics. CI runs the same fixtures.
 
 This is a regression benchmark, not an independent efficacy study. The fixtures are synthetic and
-small, and they were authored alongside the rule set; therefore perfect scores do not establish
-real-world precision or recall. The fixture benchmark does not run OWASP Juice Shop or DVWA (see the corpus evaluation
-below), measure exploitability, or represent a statistically sampled production corpus. Do not publish its
-scores as independent validation. A credible external evaluation needs a held-out corpus, explicit
-ground truth, versioned vulnerable application snapshots, reproducible scanner settings and manual
-adjudication of false positives and false negatives.
+were authored alongside the rule set. Perfect fixture scores do not establish real-world precision
+or recall.
 
-## Juice Shop and DVWA corpus evaluation
+## Pinned Juice Shop and DVWA corpus
 
 ```bash
-node scripts/fetch-corpus.mjs            # clones pinned snapshots into .corpus/ (read, never run)
-kinga assurance corpus --juice-shop .corpus/juice-shop --dvwa .corpus/dvwa --text
+node scripts/fetch-corpus.mjs
+kinga assurance corpus --juice-shop .corpus/juice-shop --dvwa .corpus/dvwa --detail
 ```
 
-Ground truth comes from the maintainers, not from us. For Juice Shop, `data/static/codefixes`
-holds vulnerable variants and a `*_correct.ts` fix per challenge, plus `vuln-code-snippet` markers
-and `challenges.yml` categories. For DVWA, `low`, `medium` and `impossible` sources are used
-(`high` is excluded). Each unit is scored TP/FP/FN/TN per vulnerability family using finding CWE
-ids. Commits are pinned in `benchmark/corpus.pins.json`.
+The source snapshots are pinned in `benchmark/corpus.pins.json`. Kinga downloads and scans source
+only; it does not start either vulnerable application. Juice Shop labels come from its challenge
+metadata, code-fix variants and source markers. DVWA labels come from its per-level source files;
+the `high` level is excluded because it has no clean label.
 
-An earlier development run on 91 labelled units recorded precision 96.0% to 97.6% and recall
-35.3% to 58.8%. Those figures predate the post-merge taint, sanitizer and scanner-safety corrections
-now in the repository; rerun the corpus command before treating any numbers as current. Caveats: this is a development set, because rules were tuned after seeing
-results, so the numbers are optimistic. Categories that are not code-level (66 Juice Shop, 27 DVWA)
-are reported as unevaluated, 222 findings fall in unlabelled files and were not adjudicated, and
-logic flaws (redirect allow-list bypasses, CSRF, crypto semantics) are mostly missed. One known
-false positive: `dvwa:exec:impossible`. Do not present these figures as independent validation.
+Findings are matched to a labelled vulnerability family using CWE identifiers where present and
+the scanner rule category as a fallback. This matters because some pattern rules do not carry CWE
+metadata. Detailed reports retain the matching rule IDs and categories for manual review.
+
+## Manual label corrections and scope
+
+The initial corpus assumption that every non-`_correct` Juice Shop fix remains vulnerable was too
+broad. Manual source review identified variants that are safe for the labelled family even though
+they are not the project's designated correct fix:
+
+- `loginAdminChallenge_3` and `loginJimChallenge_3` use bound SQL values.
+- `redirectChallenge_2` always returns false and therefore blocks redirects (although it breaks
+  the feature).
+
+These are labelled safe for the benchmark family. The LLM chatbot prompt-injection challenges are
+excluded as out of scope: prompt injection into an LLM tool policy is not conventional code
+injection. DVWA CSRF cases and stored-XSS cases are also unevaluated because Kinga does not yet
+model browser CSRF token behavior or database-persisted, cross-request taint flows. Weak session
+identifiers and cryptographic weaknesses remain in scope.
+
+Manual decisions and evidence are recorded in `benchmark/adjudication.csv`. The original raw
+outcomes are retained in that file for auditability. Dispositions include `true_positive`,
+`false_positive`, `false_negative`, `true_negative`, `out_of_scope` and `unresolved`.
+Unresolved cases must not be silently counted as true negatives. The benchmark command reports
+automated outcomes; manual dispositions must be reviewed alongside those outcomes and the detailed
+artifact.
 
 ## Automated pinned-corpus CI
 
-The CI workflow now builds Kinga, fetches the exact commits in `benchmark/corpus.pins.json`,
-runs the corpus evaluator against those source snapshots (without starting either vulnerable
-application), and uploads `corpus-report.json` as the `kinga-pinned-corpus-report` artifact.
-The artifact records the Kinga version, corpus commit IDs, whether each checkout matches its pin,
-per-family outcomes, unlabelled findings and unevaluated categories. Retain the artifact with the
-commit SHA and workflow run URL when publishing results.
+CI builds Kinga, fetches the exact commits in `benchmark/corpus.pins.json`, evaluates Juice Shop
+and DVWA, and uploads `corpus-report.json` as the `kinga-pinned-corpus-report` artifact. The
+artifact includes the Kinga version, corpus commit IDs, pin verification, per-family outcomes,
+detailed matching rule evidence, unlabelled findings and unevaluated categories. Retain it with
+the commit SHA and workflow run URL when publishing results.
 
-The CI corpus run is a repeatable measurement, not manual adjudication. Do not publish a precision,
-recall or F1 figure as independently validated until every reported finding and every labelled
-miss has been reviewed against the exact source revision and rule semantics. The evaluator's
-maintainer labels are useful ground truth but are not a substitute for reviewing whether the finding
-is a genuine exploitable flow in the selected application configuration.
-
-## Manual adjudication protocol
-
-For each false-positive candidate, record the finding ID, file and line; inspect the complete
-source-to-sink path; determine whether the value is attacker-controlled; inspect the exact encoder,
-validator, parameterization or authorization guard; and record a reproducible reason for accepting
-or rejecting the finding. For each false-negative candidate, inspect the vulnerable source and
-known fix, identify the missing source, propagation, sink or sanitizer model, and add a regression
-fixture before changing a rule.
-
-Use `benchmark/adjudication-template.csv` to record decisions. Allowed dispositions are
-`true_positive`, `false_positive`, `false_negative`, `true_negative` and `unresolved`.
-An unresolved item must remain visible in the report and must not be silently counted as a true
-negative. Record reviewer, date, evidence and rationale. A second reviewer should verify any
-high-severity disputed decision.
+A repeatable corpus run is not an independent evaluation. Do not publish precision, recall or F1 as
+independently validated until findings and labelled misses have been reviewed against the exact
+source revision and runtime behavior. Rules tuned after viewing these corpora make the results
+development-set measurements, not held-out results.
 
 ## Reporting limitations
 
-- Juice Shop and DVWA are intentionally vulnerable source corpora; the CI job downloads and scans
-  source only. It does not launch either application or exercise runtime routes.
-- The corpora are not a random sample of production software. Their challenge labels can favour
-  known vulnerability patterns and do not represent every framework or deployment.
-- A line-level match is not proof of exploitability. Dynamic behavior, authentication state,
-  deployment configuration, reachability and exploit preconditions may change the result.
-- Findings in unlabelled files and vulnerability families not represented by the labels remain
-  unevaluated, not true negatives.
-- The two corpora must be described as a pinned development benchmark, not an independent
-  third-party certification or a statistically representative efficacy study.
-=== FORMAT OUTPUT: docs/portswigger-knowledge-map.md ===
+- The corpora are not random samples of production software and do not represent every framework,
+  application configuration or deployment.
+- A static finding is not proof of exploitability. Authentication state, runtime reachability,
+  browser behavior, database persistence and deployment configuration can change the result.
+- Findings in unlabelled files and unsupported vulnerability families are unevaluated, not true
+  negatives.
+- The CI job does not execute vulnerable applications or perform dynamic penetration testing.
+- The corpora are development benchmarks, not a third-party certification or statistically
+  representative efficacy study.
