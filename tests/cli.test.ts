@@ -27,7 +27,7 @@ describe('cli', () => {
   it('requires authorization before enabling private-network web scans', async () => {
     const { ctx, err } = fakeContext(dir);
     expect(await run(['web', 'http://192.168.1.10', '--allow-private-network'], ctx)).toBe(2);
-    expect(err.join('\\n')).toContain('--allow-private-network also requires --authorized');
+    expect(err.join('\n')).toContain('--allow-private-network also requires --authorized');
   });
 
   it('prints the branded banner to stderr on interactive terminals', async () => {
@@ -36,7 +36,7 @@ describe('cli', () => {
     ctx.style = createStyler(true);
     expect(await run([], ctx)).toBe(0);
     expect(err.join('\\n')).toContain('DEFENSIVE SECURITY WORKBENCH');
-    expect(err.join('\\n')).toContain('\\u001b[');
+    expect(err.join('\\n')).toContain('\u001b[');
     expect(out.join('\\n')).toContain('kinga scan');
   });
 
