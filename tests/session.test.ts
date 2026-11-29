@@ -228,6 +228,15 @@ describe('session jar', () => {
     expect(jar.appliesTo(new URL('http://a.test/p'))).toBe(false);
   });
 
+  it('gives Max-Age precedence over Expires when both are present', () => {
+    const jar = new SessionJar('https://a.test');
+    jar.ingest([
+      'sid=live; Max-Age=3600; Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+      'old=gone; Max-Age=0; Expires=Thu, 01 Jan 2099 00:00:00 GMT',
+    ]);
+    expect(jar.names()).toEqual(['sid']);
+  });
+
   it('honours cookie Path and Secure attributes', () => {
     const jar = new SessionJar('https://a.test');
     jar.ingest(['admin=1; Path=/admin; Secure'], new URL('https://a.test/login'));
