@@ -14,17 +14,17 @@ The repository's CI also runs Kinga against its own source and audits production
 
 ## Controls reviewed
 
-| Area | Evidence in source | Assessment |
-|---|---|---|
-| Process execution | `src/platform/exec.ts` uses `spawn` with an argument array and `shell: false` | Good shell-injection boundary; timeout/process-tree handling still needs improvement |
-| Web redirects | `src/scanners/web/http.ts` rejects cross-host redirects, HTTPS downgrade, credential URLs and non-HTTP schemes | Good redirect boundary; DNS rebinding/address pinning is not implemented |
-| Authentication | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary |
-| TLS | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry | Appropriate separation |
-| Resource limits | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded | Good baseline; process output accounting is character-based rather than byte-based |
-| Fix application | `src/commands/fix.ts` uses exclusive staging files, checks symlinks and dirty Git state, and preserves recovery files on rollback failure | Improved; filesystem race windows and crash recovery still need dedicated adversarial testing |
-| Configuration | JSON schema-like validation is performed for custom rules and paths | Custom regular expressions still need execution-safety controls |
-| Dependencies | CI runs `npm audit --omit=dev --audit-level=high` | Point-in-time check only; development dependencies and transitive supply-chain risk need separate policy |
-| Self-scan | CI runs `node dist/cli.js code . --fail-on high` | Useful regression gate, not an independent security assessment |
+| Area              | Evidence in source                                                                                                                                               | Assessment                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Process execution | `src/platform/exec.ts` uses `spawn` with an argument array and `shell: false`                                                                                    | Good shell-injection boundary; timeout/process-tree handling still needs improvement                     |
+| Web redirects     | `src/scanners/web/http.ts` rejects cross-host redirects, HTTPS downgrade, credential URLs and non-HTTP schemes                                                   | Good redirect boundary; DNS rebinding/address pinning is not implemented                                 |
+| Authentication    | `src/scanners/web/scan.ts`, `session.ts` and `jar.ts` scope credentials and cookies to one origin, require explicit authorization and limit login to one attempt | Good credential scoping; dynamic testing against diverse identity providers remains necessary            |
+| TLS               | Authenticated scans require certificate verification; unauthenticated scans record certificate errors before any insecure retry                                  | Appropriate separation                                                                                   |
+| Resource limits   | Web requests, response bodies, timeouts, crawl pages and request budgets are bounded                                                                             | Good baseline; process output accounting is character-based rather than byte-based                       |
+| Fix application   | `src/commands/fix.ts` uses exclusive staging files, checks symlinks and dirty Git state, and preserves recovery files on rollback failure                        | Improved; filesystem race windows and crash recovery still need dedicated adversarial testing            |
+| Configuration     | JSON schema-like validation is performed for custom rules and paths                                                                                              | Custom regular expressions still need execution-safety controls                                          |
+| Dependencies      | CI runs `npm audit --omit=dev --audit-level=high`                                                                                                                | Point-in-time check only; development dependencies and transitive supply-chain risk need separate policy |
+| Self-scan         | CI runs `node dist/cli.js code . --fail-on high`                                                                                                                 | Useful regression gate, not an independent security assessment                                           |
 
 ## Findings and required follow-up
 
