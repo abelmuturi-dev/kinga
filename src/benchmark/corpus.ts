@@ -94,6 +94,9 @@ const JUICE_SAFE_FIX_VARIANTS = new Set([
   'redirectChallenge_2',
 ]);
 
+// The exact downstream HTML sink for this variant has not yet been verified.
+const JUICE_UNRESOLVED_FIX_VARIANTS = new Set(['restfulXssChallenge_2']);
+
 const FAMILY_BY_CATEGORY: Record<string, VulnFamily> = {
   injection: 'injection',
   xss: 'xss',
@@ -226,7 +229,8 @@ export async function juiceShopUnits(
     const fix = /^data\/static\/codefixes\/([A-Za-z0-9]+)_(\d+)(_correct)?\.[jt]s$/.exec(file);
     if (!fix?.[1]) continue;
     const key = fix[1];
-    if (JUICE_UNSUPPORTED_KEYS.has(key)) {
+    const variantId = `${key}_${fix[2]}`;
+    if (JUICE_UNSUPPORTED_KEYS.has(key) || JUICE_UNRESOLVED_FIX_VARIANTS.has(variantId)) {
       unevaluated++;
       continue;
     }
@@ -240,7 +244,7 @@ export async function juiceShopUnits(
       id: `juice-shop:fix:${fix[1]}_${fix[2]}${fix[3] ? '_correct' : ''}`,
       app: 'juice-shop',
       file,
-      label: fix[3] || JUICE_SAFE_FIX_VARIANTS.has(`${key}_${fix[2]}`) ? 'safe' : 'vulnerable',
+      label: fix[3] || JUICE_SAFE_FIX_VARIANTS.has(variantId) ? 'safe' : 'vulnerable',
       accepts,
       family: accepts[0] ?? 'injection',
       provenance: fix[3]
