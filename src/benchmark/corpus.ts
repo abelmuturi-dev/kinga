@@ -6,8 +6,9 @@ import path from 'node:path';
  *
  * Ground truth comes from the projects themselves, not from Kinga's authors:
  *  - Juice Shop's `data/static/codefixes`: for each coding challenge the maintainers ship one
- *    `*_correct.ts` fix (safe) and several wrong fixes (still vulnerable), keyed by the challenge in
- *    `challenges.yml` (which carries the vulnerability category);
+ *    `*_correct.ts` fix (safe) and wrong-fix variants, with manual exceptions for variants reviewed as
+ *    safe or unresolved, keyed by the challenge in `challenges.yml` (which carries the category);
+ *  - LLM prompt-injection challenges are excluded from code-injection scoring as out of scope;
  *  - Juice Shop's `// vuln-code-snippet vuln-line <key>` source markers;
  *  - DVWA's per-level sources: `low.php` / `medium.php` are vulnerable and `impossible.php` is the
  *    maintainers' fixed version. `high.php` is deliberately excluded (mitigated but bypassable, so no
@@ -20,7 +21,7 @@ import path from 'node:path';
 
 export type CorpusApp = 'juice-shop' | 'dvwa';
 
-/** Coarse vulnerability families, matched through CWE ids carried by Kinga findings. */
+/** Coarse families matched through CWE identifiers, then rule categories when CWE data is absent. */
 export type VulnFamily =
   | 'injection'
   | 'xss'
