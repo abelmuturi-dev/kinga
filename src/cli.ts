@@ -17,6 +17,7 @@ import { createDefaultContext, type Context } from './context.js';
 import { UsageError, UserError } from './errors.js';
 import { helpTopics, mainHelp, topicHelp } from './help.js';
 import { suggest } from './util/suggest.js';
+import { renderBanner } from './ui/banner.js';
 
 type Handler = (args: string[], ctx: Context) => Promise<number>;
 
@@ -35,15 +36,25 @@ const COMMANDS: Record<string, Handler> = {
 };
 
 /** Runs the CLI and returns the process exit code. Never calls process.exit itself. */
+function styleHelp(help: string, style: Context['style']): string {
+  if (!style.enabled) return help;
+  return help.replace(/^(Usage|Common options|Web options|Examples)$/gm, (heading) =>
+    style.cyan(style.bold(heading)),
+  );
+}
+
 export async function run(argv: string[], ctx: Context): Promise<number> {
   const [first, ...rest] = argv;
+  if (ctx.stdoutIsTTY && first !== '--version' && first !== '-V' && first !== 'version') {
+    ctx.printErr(renderBanner(ctx.style, ctx.version));
+  }
   try {
     if (first === '--version' || first === '-V' || first === 'version') {
       ctx.print(ctx.version);
       return 0;
     }
     if (first === undefined || first === '--help' || first === '-h') {
-      ctx.print(mainHelp());
+      ctx.print(styleHelp(mainHelp(), ctx.style));
       return 0;
     }
     if (first === 'help') {
@@ -57,11 +68,11 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
         const hint = suggest(topic, helpTopics());
         throw new UsageError(`No help for "${topic}".${hint ? ` Did you mean "${hint}"?` : ''}`);
       }
-      ctx.print(text);
+      ctx.print(styleHelp(text, ctx.style));
       return 0;
     }
     if (rest.includes('--help') || rest.includes('-h')) {
-      ctx.print(topicHelp(first) ?? mainHelp());
+      ctx.print(styleHelp(topicHelp(first) ?? mainHelp(), ctx.style));
       return 0;
     }
     const handler = COMMANDS[first];
