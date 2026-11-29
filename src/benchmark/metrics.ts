@@ -53,6 +53,34 @@ export function evaluateBenchmark(
   if (universe.size !== ruleUniverse.length)
     throw new Error('ruleUniverse contains duplicate rule IDs.');
 
+  // Infer the complete rule universe before scoring. Building it inside the scoring loop
+  // makes early cases omit rules first observed in later cases and undercounts FP/FN.
+  for (const testCase of cases) {
+    if (!testCase.id || caseIds.has(testCase.id)) {
+      throw new Error(`Duplicate or empty benchmark case ID: ${testCase.id}`);
+    }
+    caseIds.add(testCase.id);
+    const expected = new Set(testCase.expectedRules);
+    const actual = new Set(testCase.actualRules);
+    if (
+      expected.size !== testCase.expectedRules.length ||
+      actual.size !== testCase.actualRules.length
+    ) {
+      throw new Error(`Benchmark case ${testCase.id} contains duplicate rule IDs.`);
+    }
+    if (ruleUniverse.length > 0) {
+      const outside = [...expected, ...actual].filter((id) => !universe.has(id));
+      if (outside.length > 0) {
+        throw new Error(
+          `Benchmark case ${testCase.id} references rules outside ruleUniverse: ${outside.join(', ')}`,
+        );
+      }
+    } else {
+      for (const id of [...expected, ...actual]) universe.add(id);
+    }
+  }
+  caseIds.clear();
+
   let truePositives = 0;
   let falsePositives = 0;
   let falseNegatives = 0;
