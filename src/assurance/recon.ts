@@ -99,9 +99,6 @@ export async function runAuthorizedRecon(
   if (!options.authorized) {
     throw new Error('Recon requires --authorized ownership or written permission.');
   }
-  if (options.allowPrivateNetwork && !options.authorized) {
-    throw new Error('--allow-private-network requires --authorized.');
-  }
   const domain = validateDomain(input);
   const allowPrivate = options.allowPrivateNetwork ?? false;
   const timeoutMs = Math.max(250, Math.min(options.timeoutMs ?? 900, 3000));
