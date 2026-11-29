@@ -435,6 +435,9 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
           const after = raw.slice(index + match[0].length).trimStart();
           const quotedLiteral = /['"]\\{?$/.test(before) && /^\\}?[^'"]*['"]/.test(after);
           const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
+          if (context === 'sql' && raw.includes('$id')) {
+            process.stdout.write(`DEBUG_QUOTES ${JSON.stringify({ before, after, quotedLiteral, quotedConcat, match: match[0], pattern: variablePattern.source })}\\n`);
+          }
           return quotedLiteral || quotedConcat;
         });
       if (context === 'sql' && raw.includes('$id')) {
