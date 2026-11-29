@@ -1,5 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
+import { createPinnedLookup, resolvePinnedAddress } from './network-policy.js';
 import type { SessionJar } from './jar.js';
 
 export interface HttpOptions {
@@ -17,6 +18,8 @@ export interface HttpOptions {
   auth?: { origin: string; headerName: 'authorization' | 'cookie'; headerValue: string };
   /** Cookies and headers for one origin, filled by a login flow. */
   session?: SessionJar;
+  /** Private/LAN destinations are permitted only after explicit --authorized acknowledgement. */
+  allowPrivateNetwork?: boolean;
 }
 
 export interface Hop {
@@ -192,6 +195,13 @@ export class HttpClient {
     if (body !== undefined && body.length > 16_384)
       throw new Error('Login request body is unexpectedly large.');
     this.requests++;
+    let pin;
+    try {
+      pin = await resolvePinnedAddress(parsed.hostname, this.options.allowPrivateNetwork ?? false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { failed: true, url, code: 'NETWORK_POLICY', message, certificate: false };
+    }
     const lib = parsed.protocol === 'https:' ? https : http;
     const started = Date.now();
 
@@ -229,6 +239,9 @@ export class HttpClient {
           },
           rejectUnauthorized: !this.options.insecure,
           timeout: this.options.timeoutMs,
+          // The socket uses the exact address validated above; no second DNS lookup can rebind it.
+          lookup: createPinnedLookup(pin),
+          agent: false,
         },
         (res) => {
           const chunks: Buffer[] = [];
