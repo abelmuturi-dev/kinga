@@ -46,7 +46,7 @@ function validateDomain(input: string): string {
       domain,
     )
   ) {
-    throw new Error('Recon requires a fully-qualified DNS domain name, not a URL or IP address.');
+    throw new Error('Use a fully-qualified DNS name, not a URL or IP address.');
   }
   return domain;
 }
