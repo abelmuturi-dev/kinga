@@ -1233,7 +1233,8 @@ export const WEB_TOPICS: TopicMap = {
       ex('nginx', 'nginx', 'nginx.conf', 'server_tokens off;'),
       ex('express', 'javascript', 'app setup', "app.disable('x-powered-by');"),
     ],
-    verify: 'Inspect response headers and page source; do not treat banner hiding as a substitute for patching.',
+    verify:
+      'Inspect response headers and page source; do not treat banner hiding as a substitute for patching.',
     references: [REF.cwe(200), REF.owasp('Security_Misconfiguration')],
   },
   'waf-detection': {
@@ -1249,7 +1250,8 @@ export const WEB_TOPICS: TopicMap = {
       'Test security controls on the origin and edge without relying on the WAF alone.',
     ],
     examples: [],
-    verify: 'Review edge configuration and confirm the origin cannot be reached through an unintended public route.',
+    verify:
+      'Review edge configuration and confirm the origin cannot be reached through an unintended public route.',
     references: [REF.owasp('Security_Misconfiguration')],
   },
   unreachable: {
