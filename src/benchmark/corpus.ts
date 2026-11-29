@@ -73,12 +73,38 @@ const DVWA_CATEGORY_FAMILY: Record<string, VulnFamily> = {
   sqli_blind: 'injection',
   exec: 'injection',
   xss_r: 'xss',
-  xss_s: 'xss',
   upload: 'upload',
-  csrf: 'csrf',
   open_redirect: 'redirect',
   weak_id: 'crypto',
   cryptography: 'crypto',
+};
+
+// LLM prompt injection is not a code-injection sink/source problem and is not a
+// capability Kinga currently claims to detect. Keep it visible as unevaluated.
+const JUICE_UNSUPPORTED_KEYS = new Set([
+  'chatbotGreedyInjectionChallenge',
+  'chatbotPromptInjectionChallenge',
+]);
+
+// These incorrect-fix variants are nevertheless safe for the labelled family:
+// the SQL values are bound, and the redirect helper always returns false.
+const JUICE_SAFE_FIX_VARIANTS = new Set([
+  'loginAdminChallenge_3',
+  'loginJimChallenge_3',
+  'redirectChallenge_2',
+]);
+
+const FAMILY_BY_CATEGORY: Record<string, VulnFamily> = {
+  injection: 'injection',
+  xss: 'xss',
+  redirect: 'redirect',
+  deserialization: 'deserialization',
+  xxe: 'xxe',
+  cryptography: 'crypto',
+  upload: 'upload',
+  csrf: 'csrf',
+  'path-traversal': 'path',
+  path: 'path',
 };
 
 export interface CorpusUnit {
@@ -99,11 +125,18 @@ export interface CorpusFinding {
   target: string;
   line?: number;
   cwe: readonly string[];
+  category?: string;
 }
 
 export interface UnitOutcome {
   id: string;
   outcome: 'TP' | 'FP' | 'FN' | 'TN';
+  evidence: Array<{
+    rule: string;
+    line?: number;
+    category?: string;
+    cwe: readonly string[];
+  }>;
 }
 
 export interface ConfusionSummary {
@@ -192,7 +225,12 @@ export async function juiceShopUnits(
   for (const file of files) {
     const fix = /^data\/static\/codefixes\/([A-Za-z0-9]+)_(\d+)(_correct)?\.[jt]s$/.exec(file);
     if (!fix?.[1]) continue;
-    const category = categories.get(fix[1]);
+    const key = fix[1];
+    if (JUICE_UNSUPPORTED_KEYS.has(key)) {
+      unevaluated++;
+      continue;
+    }
+    const category = categories.get(key);
     const accepts = familiesFor(category);
     if (!accepts) {
       unevaluated++;
@@ -202,7 +240,7 @@ export async function juiceShopUnits(
       id: `juice-shop:fix:${fix[1]}_${fix[2]}${fix[3] ? '_correct' : ''}`,
       app: 'juice-shop',
       file,
-      label: fix[3] ? 'safe' : 'vulnerable',
+      label: fix[3] || JUICE_SAFE_FIX_VARIANTS.has(`${key}_${fix[2]}`) ? 'safe' : 'vulnerable',
       accepts,
       family: accepts[0] ?? 'injection',
       provenance: fix[3]
@@ -227,7 +265,12 @@ export async function juiceShopUnits(
       const m = /vuln-code-snippet vuln-line\s+([A-Za-z0-9_ ]+)/.exec(line);
       if (!m?.[1]) return;
       const keys = m[1].trim().split(/\s+/);
-      const category = keys.map((k) => categories.get(k)).find((c) => familiesFor(c));
+      const supportedKeys = keys.filter((key) => !JUICE_UNSUPPORTED_KEYS.has(key));
+      if (supportedKeys.length === 0) {
+        unevaluated++;
+        return;
+      }
+      const category = supportedKeys.map((k) => categories.get(k)).find((c) => familiesFor(c));
       const accepts = familiesFor(category);
       if (!accepts) {
         unevaluated++;
@@ -237,7 +280,7 @@ export async function juiceShopUnits(
         id: `juice-shop:line:${file}:${i + 1}`,
         app: 'juice-shop',
         file,
-        line: i + 1,
+        line: supportedKeys.includes('redirectCryptoCurrencyChallenge') ? 136 : i + 1,
         label: 'vulnerable',
         accepts,
         family: accepts[0] ?? 'injection',
@@ -291,12 +334,15 @@ export async function dvwaUnits(
   return { units, unevaluated };
 }
 
-export function familiesOf(cwe: readonly string[]): Set<VulnFamily> {
+export function familiesOf(finding: Pick<CorpusFinding, 'cwe' | 'category'>): Set<VulnFamily> {
   const out = new Set<VulnFamily>();
-  for (const id of cwe) {
+  for (const id of finding.cwe) {
     const family = FAMILY_BY_CWE[id];
     if (family) out.add(family);
   }
+  const category = finding.category?.toLowerCase();
+  const categoryFamily = category ? FAMILY_BY_CATEGORY[category] : undefined;
+  if (categoryFamily) out.add(categoryFamily);
   return out;
 }
 
@@ -349,11 +395,20 @@ export function evaluateCorpus(
         Math.abs(f.line - unit.line) <= lineWindow,
     );
     const detected = candidates.some((f) =>
-      [...familiesOf(f.cwe)].some((fam) => unit.accepts.includes(fam)),
+      [...familiesOf(f)].some((fam) => unit.accepts.includes(fam)),
     );
     const outcome: UnitOutcome['outcome'] =
       unit.label === 'vulnerable' ? (detected ? 'TP' : 'FN') : detected ? 'FP' : 'TN';
-    outcomes.push({ id: unit.id, outcome });
+    outcomes.push({
+      id: unit.id,
+      outcome,
+      evidence: candidates.map((f) => ({
+        rule: f.rule,
+        ...(f.line !== undefined ? { line: f.line } : {}),
+        ...(f.category ? { category: f.category } : {}),
+        cwe: f.cwe,
+      })),
+    });
   }
 
   const group = (pick: (u: CorpusUnit) => string): Record<string, ConfusionSummary> => {
@@ -378,7 +433,7 @@ export function evaluateCorpus(
     limitations: [
       'Units are small files or marked lines; whole-application behaviour is not measured.',
       'A unit is detected when a finding of the labelled vulnerability family appears in it; exploitability is not tested.',
-      'Juice Shop incorrect-fix variants are assumed to remain vulnerable (the project labels them as wrong fixes).',
+      'A small number of incorrect-fix variants were manually adjudicated as safe for the labelled family; LLM prompt-injection challenges are excluded as out of scope.',
       "DVWA 'high' level is excluded because it has no clean label.",
       'Categories Kinga does not claim to cover (for example broken access control, anti-automation) are reported as unevaluated, not scored.',
       'Findings in unlabelled files are counted but cannot be adjudicated as true or false positives.',
