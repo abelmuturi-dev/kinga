@@ -14,7 +14,7 @@ import { probeLegacyProtocol, probeTls, probeTls13 } from './tls.js';
 
 export interface WebScanOptions {
   level: WebLevel;
-  /** Confirms the person scanning owns the target or has written permission (needed for active scans of non-local hosts). */
+  /** Confirms target ownership or written permission (required for active scans of non-loopback hosts). */
   authorized: boolean;
   /** Explicitly permits private and link-local destinations for an internal assessment. */
   allowPrivateNetwork?: boolean;
