@@ -37,7 +37,9 @@ export const injectionProbeCheck: WebCheck = {
       ([name]) => !SKIP_PARAMETER.test(name),
     );
     if (params.length === 0) {
-      ctx.notes.push('Injection probes skipped: no non-sensitive query parameters were present on the landing URL.');
+      ctx.notes.push(
+        'Injection probes skipped: no non-sensitive query parameters were present on the landing URL.',
+      );
       return [];
     }
     const [name, value] = params[0]!;
@@ -61,7 +63,8 @@ export const injectionProbeCheck: WebCheck = {
             target: xss.finalUrl,
             evidence: `The parameter "${name}" was returned with an unencoded HTML/SVG event-handler payload. The scanner did not execute JavaScript.`,
             verified: false,
-            verification: 'Reflection was observed in the response; browser execution and the exact HTML context require manual confirmation.',
+            verification:
+              'Reflection was observed in the response; browser execution and the exact HTML context require manual confirmation.',
           }),
         );
       }
@@ -91,7 +94,8 @@ export const injectionProbeCheck: WebCheck = {
               target: sql.finalUrl,
               evidence: `A single quote appended to query parameter "${name}" caused a response containing a database error signature. No data was extracted.`,
               verified: false,
-              verification: 'Error-based signal only; the parameter may be reflected or the error may be unrelated. Confirm manually before treating it as SQL injection.',
+              verification:
+                'Error-based signal only; the parameter may be reflected or the error may be unrelated. Confirm manually before treating it as SQL injection.',
             }),
           );
         }
