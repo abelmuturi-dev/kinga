@@ -53,7 +53,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Test with inputs containing ; | $() and backticks; they must be rejected or treated as plain text.',
-    references: [REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'), REF.cwe(78)],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'), REF.cwe(78)],
   },
   'sql-injection': {
     cwe: ['CWE-89'],
@@ -119,6 +121,8 @@ export const CODE_TOPICS: TopicMap = {
     verify:
       "Send x' OR '1'='1 and a single quote as input; the query must return no extra rows and no database error.",
     references: [
+      REF.asvs,
+      REF.wstg,
       REF.owasp('SQL_Injection_Prevention_Cheat_Sheet'),
       REF.owasp('Query_Parameterization_Cheat_Sheet'),
     ],
@@ -143,7 +147,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Post {"email": {"$ne": null}} and confirm a 400 response.',
-    references: [REF.owasp('Injection_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Injection_Prevention_Cheat_Sheet')],
   },
   'code-eval': {
     cwe: ['CWE-95'],
@@ -170,7 +176,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Pass input such as __import__("os").system("id") or process.exit(); it must not run.',
-    references: [REF.owasp('Injection_Prevention_Cheat_Sheet'), REF.cwe(95)],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Injection_Prevention_Cheat_Sheet'), REF.cwe(95)],
   },
   ssti: {
     cwe: ['CWE-1336', 'CWE-94'],
@@ -192,7 +200,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Submit {{7*7}}; the page must show it literally, not 49.',
-    references: [REF.owasp('Server_Side_Template_Injection_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Server_Side_Template_Injection_Prevention_Cheat_Sheet')],
   },
   'ldap-xpath-injection': {
     cwe: ['CWE-90', 'CWE-643'],
@@ -212,7 +222,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Input containing * ) ( must be escaped and not widen the search.',
-    references: [REF.owasp('LDAP_Injection_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('LDAP_Injection_Prevention_Cheat_Sheet')],
   },
   'xss-dom': {
     cwe: ['CWE-79'],
@@ -241,6 +253,8 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify: 'Submit <img src=x onerror=alert(1)>; it must display as text and no alert appears.',
     references: [
+      REF.asvs,
+      REF.wstg,
       REF.owasp('DOM_based_XSS_Prevention_Cheat_Sheet'),
       REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'),
     ],
@@ -271,7 +285,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Submit script and event-handler payloads; they must not execute.',
-    references: [REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet')],
   },
   'xss-reflected': {
     cwe: ['CWE-79'],
@@ -306,7 +322,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Request ?name=<script>alert(1)</script>; the response must contain &lt;script&gt;.',
-    references: [REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet')],
   },
   'weak-hash': {
     cwe: ['CWE-328', 'CWE-327'],
@@ -330,7 +348,9 @@ export const CODE_TOPICS: TopicMap = {
       ex('java', 'java', 'Java', `MessageDigest.getInstance("SHA-256")`),
     ],
     verify: 'Search for md5/sha1 usage again; remaining ones must be non-security checksums.',
-    references: [REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
   },
   'weak-cipher': {
     cwe: ['CWE-327'],
@@ -365,7 +385,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Encrypting the same plaintext twice yields different ciphertexts, and tampering with a byte makes decryption fail.',
-    references: [REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
   },
   'insecure-random': {
     cwe: ['CWE-338'],
@@ -387,7 +409,9 @@ export const CODE_TOPICS: TopicMap = {
       ex('go', 'go', 'Go', `b := make([]byte, 32); _, _ = crypto_rand.Read(b)  // crypto/rand`),
     ],
     verify: 'Search for Math.random / random.* near token or password generation.',
-    references: [REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
   },
   'tls-verification-disabled': {
     cwe: ['CWE-295'],
@@ -421,7 +445,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Connecting to a host with an invalid certificate must fail.',
-    references: [REF.owasp('Transport_Layer_Security_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Transport_Layer_Security_Cheat_Sheet')],
   },
   'password-storage': {
     cwe: ['CWE-916', 'CWE-256'],
@@ -467,7 +493,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Database rows hold strings starting with $argon2id$ or $2b$, never the password itself.',
-    references: [REF.owasp('Password_Storage_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Password_Storage_Cheat_Sheet')],
   },
   'jwt-misuse': {
     cwe: ['CWE-347', 'CWE-345'],
@@ -495,7 +523,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'A token with a changed payload, alg:none, or past exp must be rejected with 401.',
-    references: [REF.owasp('JSON_Web_Token_for_Java_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('JSON_Web_Token_for_Java_Cheat_Sheet')],
   },
   'hardcoded-iv': {
     cwe: ['CWE-321', 'CWE-329'],
@@ -518,7 +548,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Encrypting the same input twice gives different output; the key no longer appears in the repository.',
-    references: [REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Cryptographic_Storage_Cheat_Sheet')],
   },
   'hardcoded-secret': {
     cwe: ['CWE-798', 'CWE-259'],
@@ -565,7 +597,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'A secret scanner (gitleaks) finds nothing, and the old credential no longer works.',
-    references: [REF.owasp('Secrets_Management_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Secrets_Management_Cheat_Sheet')],
   },
   'insecure-session-cookie': {
     cwe: ['CWE-614', 'CWE-1004'],
@@ -595,7 +629,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Run a web scan: all cookies show Secure, HttpOnly and SameSite.',
-    references: [REF.owasp('Session_Management_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Session_Management_Cheat_Sheet')],
   },
   'weak-session-secret': {
     cwe: ['CWE-798', 'CWE-1391'],
@@ -619,7 +655,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'The secret no longer appears in the repository and old sessions are rejected.',
-    references: [REF.owasp('Session_Management_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Session_Management_Cheat_Sheet')],
   },
   'auth-disabled': {
     cwe: ['CWE-352', 'CWE-306'],
@@ -649,6 +687,8 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify: 'Calling the endpoint without a token or session returns 401/403.',
     references: [
+      REF.asvs,
+      REF.wstg,
       REF.owasp('Cross-Site_Request_Forgery_Prevention_Cheat_Sheet'),
       REF.owasp('Authorization_Cheat_Sheet'),
     ],
@@ -671,7 +711,9 @@ export const CODE_TOPICS: TopicMap = {
       ex('spring', 'java', 'Spring', `.allowedOrigins("https://app.example.com")`),
     ],
     verify: 'A request with a foreign Origin header is not echoed in Access-Control-Allow-Origin.',
-    references: [REF.owasp('HTML5_Security_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('HTML5_Security_Cheat_Sheet')],
   },
   'mass-assignment': {
     cwe: ['CWE-915'],
@@ -696,7 +738,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Send an extra field such as {"isAdmin": true}; it must be ignored or rejected.',
-    references: [REF.owasp('Mass_Assignment_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Mass_Assignment_Cheat_Sheet')],
   },
   'insecure-deserialization': {
     cwe: ['CWE-502'],
@@ -731,7 +775,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Craft a payload that would execute code; it must be rejected rather than evaluated.',
-    references: [REF.owasp('Deserialization_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Deserialization_Cheat_Sheet')],
   },
   xxe: {
     cwe: ['CWE-611'],
@@ -765,7 +811,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Submit XML with an external entity pointing at file:///etc/passwd; it must be refused.',
-    references: [REF.owasp('XML_External_Entity_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('XML_External_Entity_Prevention_Cheat_Sheet')],
   },
   ssrf: {
     cwe: ['CWE-918'],
@@ -788,7 +836,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Submit http://169.254.169.254/ and http://localhost:22/; both must be rejected.',
-    references: [REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet')],
   },
   'path-traversal': {
     cwe: ['CWE-22'],
@@ -822,7 +872,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Request ../../etc/passwd and ..%2f..%2f; both must fail.',
-    references: [REF.owasp('Input_Validation_Cheat_Sheet'), REF.cwe(22)],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Input_Validation_Cheat_Sheet'), REF.cwe(22)],
   },
   'open-redirect': {
     cwe: ['CWE-601'],
@@ -844,7 +896,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Request ?next=https://evil.example and //evil.example; both must land on your own site.',
-    references: [REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet')],
   },
   'unsafe-upload': {
     cwe: ['CWE-434'],
@@ -868,7 +922,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Upload a file named ../../x.php or shell.php.png; it must not land outside the folder or execute.',
-    references: [REF.owasp('File_Upload_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('File_Upload_Cheat_Sheet')],
   },
   'sensitive-logging': {
     cwe: ['CWE-532'],
@@ -889,7 +945,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Search recent logs for the field names and sample values.',
-    references: [REF.owasp('Logging_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Logging_Cheat_Sheet')],
   },
   'debug-enabled': {
     cwe: ['CWE-489', 'CWE-215'],
@@ -917,7 +975,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'A deliberately triggered error shows a generic page in production.',
-    references: [REF.owasp('Deployment_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Deployment_Cheat_Sheet')],
   },
   'bind-all-interfaces': {
     cwe: ['CWE-1327'],
@@ -931,7 +991,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     examples: [ex('node', 'javascript', 'Node.js', `server.listen(3000, '127.0.0.1');`)],
     verify: 'ss -ltnp shows 127.0.0.1:<port> instead of 0.0.0.0:<port>.',
-    references: [REF.owasp('Deployment_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Deployment_Cheat_Sheet')],
   },
   'file-permissions': {
     cwe: ['CWE-732'],
@@ -949,7 +1011,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'ls -l shows no world-writable bits.',
-    references: [REF.cwe(732)],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.cwe(732)],
   },
   'empty-catch': {
     cwe: ['CWE-390'],
@@ -968,7 +1032,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Trigger the failing path and check the log entry.',
-    references: [REF.owasp('Error_Handling_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Error_Handling_Cheat_Sheet')],
   },
   'verbose-errors-code': {
     cwe: ['CWE-209'],
@@ -987,7 +1053,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Force an error and confirm the response body contains no trace.',
-    references: [REF.owasp('Error_Handling_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Error_Handling_Cheat_Sheet')],
   },
   'regex-dos': {
     cwe: ['CWE-1333'],
@@ -1010,7 +1078,9 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify:
       'Time the match against a 50,000-character hostile string; it must finish in milliseconds.',
-    references: [REF.owasp('Denial_of_Service_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Denial_of_Service_Cheat_Sheet')],
   },
   'header-injection': {
     cwe: ['CWE-113'],
@@ -1022,7 +1092,9 @@ export const CODE_TOPICS: TopicMap = {
     steps: ['Validate against a fixed set of values or reject any value containing \\r or \\n.'],
     examples: [],
     verify: 'Send %0d%0a in the value; the response must not contain an injected header.',
-    references: [REF.owasp('Injection_Prevention_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Injection_Prevention_Cheat_Sheet')],
   },
   'postmessage-origin': {
     cwe: ['CWE-346'],
@@ -1043,7 +1115,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Send a message from a different origin; it must be ignored.',
-    references: [REF.owasp('HTML5_Security_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('HTML5_Security_Cheat_Sheet')],
   },
   'target-blank': {
     cwe: ['CWE-1022'],
@@ -1061,7 +1135,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'Search templates for target="_blank" without rel.',
-    references: [REF.mdn('Web/HTML/Attributes/rel/noopener')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.mdn('Web/HTML/Attributes/rel/noopener')],
   },
   'secret-file-committed': {
     cwe: ['CWE-540', 'CWE-312'],
@@ -1084,7 +1160,9 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'git ls-files | grep -E "\\.env$" prints nothing.',
-    references: [REF.owasp('Secrets_Management_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('Secrets_Management_Cheat_Sheet')],
   },
   'github-actions-injection': {
     cwe: ['CWE-94', 'CWE-77'],
@@ -1104,6 +1182,8 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify: 'No ${{ github.event.* }} appears directly inside a run: block.',
     references: [
+      REF.asvs,
+      REF.wstg,
       'https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions',
     ],
   },
@@ -1124,6 +1204,8 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify: 'grep -rE "uses:.*@(main|master|latest)" .github/workflows prints nothing.',
     references: [
+      REF.asvs,
+      REF.wstg,
       'https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions',
     ],
   },
@@ -1144,6 +1226,8 @@ export const CODE_TOPICS: TopicMap = {
     ],
     verify: 'The workflow runs successfully with the reduced permissions.',
     references: [
+      REF.asvs,
+      REF.wstg,
       'https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/controlling-permissions-for-github_token',
     ],
   },
@@ -1164,6 +1248,8 @@ export const CODE_TOPICS: TopicMap = {
     verify:
       'Confirm untrusted values cannot reach the sensitive sink without a suitable parameterization, validation or context-specific encoding step.',
     references: [
+      REF.asvs,
+      REF.wstg,
       REF.owasp('Injection_Prevention_Cheat_Sheet'),
       REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'),
     ],
@@ -1187,6 +1273,8 @@ export const CODE_TOPICS: TopicMap = {
       ),
     ],
     verify: 'The build fails if the checksum does not match.',
-    references: [REF.owasp('CI_CD_Security_Cheat_Sheet')],
+    references: [
+      REF.asvs,
+      REF.wstg,REF.owasp('CI_CD_Security_Cheat_Sheet')],
   },
 };
