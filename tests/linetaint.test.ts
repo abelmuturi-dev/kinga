@@ -47,10 +47,16 @@ describe('PHP taint', () => {
     expect(classes(php, 'a.php').sort()).toEqual(['command@4', 'path@5', 'redirect@3', 'xss@2']);
   });
 
-  it('clears a variable that is validated', () => {
+  it('keeps a review candidate when validation control flow cannot be proven', () => {
     const php =
-      '<?php\n$ip = $_REQUEST["ip"];\nif (is_numeric($ip)) {\n  shell_exec("ping " . $ip);\n}';
-    expect(classes(php, 'a.php')).toEqual([]);
+      '<?php\n$ip = $_REQUEST["ip"];\nis_numeric($ip);\nshell_exec("ping " . $ip);';
+    expect(classes(php, 'a.php')).toEqual(['command@4']);
+  });
+
+  it('does not let an unrelated upload check suppress a separate upload sink', () => {
+    const php =
+      '<?php\ngetimagesize($otherFile);\nmove_uploaded_file($_FILES["f"]["tmp_name"], $destination);';
+    expect(classes(php, 'a.php')).toEqual(['upload@3']);
   });
 
   it('flags an upload handler with no type or content validation', () => {
@@ -58,7 +64,8 @@ describe('PHP taint', () => {
       '<?php\n$p = "up/" . basename($_FILES["f"]["name"]);\nmove_uploaded_file($_FILES["f"]["tmp_name"], $p);';
     expect(classes(bad, 'u.php')).toEqual(['upload@3']);
     const good = `${bad}\n$info = getimagesize($_FILES["f"]["tmp_name"]);`;
-    expect(classes(good, 'u.php')).toEqual([]);
+    // Presence of a validation call elsewhere is not proof it protects the uploaded file.
+    expect(classes(good, 'u.php')).toEqual(['upload@3']);
   });
 
   it('does not carry taint across function boundaries or into unrelated results', () => {
