@@ -104,15 +104,6 @@ const SANITIZER_CALLS = new Set([
   'BigInt',
   'isNaN',
   'isFinite',
-  'randomUUID',
-]);
-const SANITIZER_METHODS = new Set([
-  // Numeric/date conversions and cryptographic digests have bounded output alphabets.
-  // Generic .escape(), .sanitize(), .encode() and .basename() are context-dependent.
-  'toFixed',
-  'getTime',
-  'getFullYear',
-  'toISOString',
 ]);
 const PASS_THROUGH_METHODS = new Set([
   'toString',
@@ -967,7 +958,7 @@ class FunctionAnalysis {
 
   private callTaint(node: ts.CallExpression): Taint {
     const { name, receiver } = calleeInfo(node);
-    if (SANITIZER_CALLS.has(name) || (receiver && SANITIZER_METHODS.has(name))) return emptyTaint();
+    if (SANITIZER_CALLS.has(name)) return emptyTaint();
     const target = this.callTargetFn(node);
     if (target) {
       const summary = this.project.summaries.get(target.fn.id);
