@@ -94,6 +94,9 @@ const SOURCE =
 const SOURCE_CALL = /\b(?:req|request)\.(?:get|header|param)\s*\(|\.(?:getParam|getQuery)\s*\(/;
 
 const SANITIZER_CALLS = new Set([
+  // These built-ins return scalar values rather than preserving attacker-controlled syntax.
+  // Context-specific encoders (HTML, URL, SQL, shell, paths) must never be globally trusted:
+  // safety depends on the sink and the exact encoding contract.
   'parseInt',
   'parseFloat',
   'Number',
@@ -101,50 +104,16 @@ const SANITIZER_CALLS = new Set([
   'BigInt',
   'isNaN',
   'isFinite',
-  'encodeURIComponent',
-  'encodeURI',
-  'escape',
-  'escapeHtml',
-  'escapeHTML',
-  'sanitize',
-  'sanitizeHtml',
-  'sanitizeHTML',
-  'sanitizeFilename',
-  'basename',
-  'escapeshellarg',
-  'quote',
-  'escapeId',
-  'escapeLiteral',
-  'normalizeEmail',
-  'toInt',
-  'toFloat',
-  'isUUID',
-  'isInt',
   'randomUUID',
-  'hash',
-  'createHash',
-  'bcrypt',
-  'hashSync',
-  'parse_int',
 ]);
 const SANITIZER_METHODS = new Set([
-  'escape',
-  'escapeHtml',
-  'encode',
-  'sanitize',
-  'sanitizeUrl',
-  'basename',
-  'quote',
-  'escapeId',
+  // Numeric/date conversions and cryptographic digests have bounded output alphabets.
+  // Generic .escape(), .sanitize(), .encode() and .basename() are context-dependent.
   'toFixed',
   'getTime',
   'getFullYear',
   'toISOString',
-  'randomUUID',
-  'digest',
-  'hash',
 ]);
-/** Receiver-preserving string/array methods: taint of the receiver flows to the result. */
 const PASS_THROUGH_METHODS = new Set([
   'toString',
   'trim',
@@ -1226,8 +1195,6 @@ class FunctionAnalysis {
       if (!ts.isPropertyAssignment(property)) continue;
       const valueText = property.initializer.getText(this.source);
       const escaped = valueText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // A `typeof x === 'string'` style guard on the same value blocks operator objects.
-      if (new RegExp(`typeof\\s+${escaped}\\b`).test(this.source.text)) continue;
       const taint = this.taintOf(property.initializer);
       const direct = new Map([...taint].filter(([, origin]) => !origin.uncertain));
       if (direct.size > 0) this.report('nosql', name, call, direct, true);
