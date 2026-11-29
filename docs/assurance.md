@@ -33,6 +33,8 @@ pinned Python requirements, Go modules, Cargo.lock, Gemfile.lock, composer.lock,
 NuGet packages.lock.json/packages.config. Unknown formats are skipped rather than guessed. OSV
 queries use exact versions from CycloneDX package URLs; unknown formats are not claimed as covered.
 
+The web scanner also passively fingerprints common framework/server markers and WAF/CDN response headers; these are informational signals, not proof of exact versions or route coverage. Active web scans can send at most two read-only query-parameter probes for reflected XSS and database error disclosure. They only use existing non-sensitive query parameters, never submit form bodies, extract data, perform stacked queries or use time delays; results require manual verification.
+
 DNS posture checks are passive. DKIM lookup checks common selectors only. Unresolved CNAME targets are
 takeover signals, not proof of claimability; no provider claim or exploit attempt is performed.
 Recon requires explicit `--authorized` confirmation, pins the validated DNS address before TCP
