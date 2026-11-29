@@ -9,8 +9,9 @@ import ts from 'typescript';
  *  - summarises every function (does a parameter reach the return value? does it reach a sink?) and
  *    resolves calls to those summaries, so flows are followed across function boundaries and, through
  *    relative imports/requires, across files, to a fixed point;
- *  - recognises sanitisers (numeric coercion, encoders, `path.basename`, ...) and ignores values
- *    that only reach the query text through placeholders.
+ *  - treats only scalar numeric coercions as generally safe, recognises a narrow explicit
+ *    parameterised SQL tag, and does not trust context-specific encoders across sink types;
+ *  - ignores values that only reach SQL query text through bound placeholders.
  *
  * What it does not do: path sensitivity (a validation `if` is not understood), aliasing through
  * objects beyond a coarse "the container is tainted" rule, dynamic dispatch, framework magic, or any
