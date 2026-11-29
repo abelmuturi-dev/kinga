@@ -49,8 +49,7 @@ describe('PHP taint', () => {
       '<?php\n$id = addslashes($_GET["id"]);\n$q = "SELECT * FROM users WHERE id = \'" . $id . "\'";\nmysqli_query($conn, $q);';
     expect(classes(weakSqlEscape, 'a.php')).toEqual(['sql@4']);
 
-    const shellSafe =
-      '<?php\n$arg = escapeshellarg($_GET["host"]);\nshell_exec("ping " . $arg);';
+    const shellSafe = '<?php\n$arg = escapeshellarg($_GET["host"]);\nshell_exec("ping " . $arg);';
     expect(classes(shellSafe, 'a.php')).toEqual([]);
   });
 
@@ -66,8 +65,7 @@ describe('PHP taint', () => {
   });
 
   it('keeps a review candidate when validation control flow cannot be proven', () => {
-    const php =
-      '<?php\n$ip = $_REQUEST["ip"];\nis_numeric($ip);\nshell_exec("ping " . $ip);';
+    const php = '<?php\n$ip = $_REQUEST["ip"];\nis_numeric($ip);\nshell_exec("ping " . $ip);';
     expect(classes(php, 'a.php')).toEqual(['command@4']);
   });
 
