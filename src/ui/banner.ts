@@ -12,8 +12,7 @@ export function renderBanner(style: Styler, version: string): string {
   ];
   return [
     ...logo.map((line) => style.cyan(style.bold(line))),
-    style.green(style.bold('  DEFENSIVE SECURITY WORKBENCH')) +
-      style.dim(`  v${version}`),
+    style.green(style.bold('  DEFENSIVE SECURITY WORKBENCH')) + style.dim(`  v${version}`),
     style.dim('  Scan. Understand. Harden.'),
     '',
   ].join('\n');
