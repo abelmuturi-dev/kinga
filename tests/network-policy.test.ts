@@ -34,6 +34,7 @@ describe('web destination policy', () => {
 
   it('blocks cloud metadata endpoints even when internal scanning is authorised', async () => {
     await expect(resolvePinnedAddress('169.254.169.254', true)).rejects.toThrow(/metadata/i);
+    await expect(resolvePinnedAddress('169.254.170.2', true)).rejects.toThrow(/metadata/i);
     await expect(resolvePinnedAddress('fd00:ec2::254', true)).rejects.toThrow(/metadata/i);
     await expect(resolvePinnedAddress('metadata.google.internal', true)).rejects.toThrow(
       /metadata/i,
@@ -70,9 +71,9 @@ describe('web destination policy', () => {
       { address: '93.184.216.34', family: 4 },
       { address: '10.0.0.7', family: 4 },
     ];
-    await expect(
-      resolvePinnedAddress('mixed.example.test', false, mixedLookup),
-    ).rejects.toThrow(/private|link-local/i);
+    await expect(resolvePinnedAddress('mixed.example.test', false, mixedLookup)).rejects.toThrow(
+      /private|link-local/i,
+    );
   });
 
   it('pins the selected public answer from a vetted DNS set', async () => {
