@@ -74,10 +74,10 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 
 ## Verification evidence
 
-**Verified CI run:** [46250278168](https://github.com/abelmuturi-dev/kinga/actions/runs/46250278168) on commit `e043395728fbca897c05d0688e9d4ffa1a067334`.
+**Verified CI run:** [46251277897](https://github.com/abelmuturi-dev/kinga/actions/runs/46250278168) on commit `ae02b4e7e1c1991265853e7123f7ebbb8770aed3`.
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
-- 199 tests across 22 test files passed.
+- 200 tests across 22 test files passed.
 - Production dependency audit reported zero vulnerabilities.
 - TypeScript build passed on both Node versions.
 - Kinga's self-scan reported zero findings.
