@@ -270,7 +270,7 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
     if (result.applied.length === 0) continue;
     const mode = (await fs.stat(abs)).mode;
     const tmp = `${abs}.kinga-tmp-${process.pid}`;
-    await fs.writeFile(tmp, result.text, { mode });
+    await fs.writeFile(tmp, result.text, { mode, flag: 'wx' });
     await fs.rename(tmp, abs);
     applied += result.applied.length;
     for (const s of result.skipped)
