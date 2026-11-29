@@ -25,3 +25,5 @@ export { previewSafeRemediation, type RemediationPreview } from './remediation.j
 export { auditGraphqlEndpoint, type GraphqlAuditReport } from './graphql.js';
 
 export { probeApiReadOperations, type ApiProbeReport } from './api-probe.js';
+
+export { runAuthorizedRecon, type ReconReport, type ReconOptions } from './recon.js';
