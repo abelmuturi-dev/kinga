@@ -6,9 +6,10 @@ export interface PinnedAddress {
   family: 4 | 6;
 }
 
-const blocked = new BlockList();
+const blockedV4 = new BlockList();
+const blockedV6 = new BlockList();
 const add = (range: string, prefix: number, family: 'ipv4' | 'ipv6'): void =>
-  blocked.addSubnet(range, prefix, family);
+  (family === 'ipv4' ? blockedV4 : blockedV6).addSubnet(range, prefix, family);
 
 // Non-routable, special-purpose and documentation ranges. Private/link-local ranges
 // are handled separately so an explicitly authorised internal assessment can use them.
@@ -43,7 +44,8 @@ for (const [range, prefix] of [
 const globalIpv6 = new BlockList();
 globalIpv6.addSubnet('2000::', 3, 'ipv6');
 
-const privateRanges = new BlockList();
+const privateV4 = new BlockList();
+const privateV6 = new BlockList();
 for (const [range, prefix] of [
   ['10.0.0.0', 8],
   ['172.16.0.0', 12],
@@ -51,14 +53,14 @@ for (const [range, prefix] of [
   ['169.254.0.0', 16],
   ['127.0.0.0', 8],
 ] as const) {
-  privateRanges.addSubnet(range, prefix, 'ipv4');
+  privateV4.addSubnet(range, prefix, 'ipv4');
 }
 for (const [range, prefix] of [
   ['::1', 128],
   ['fc00::', 7],
   ['fe80::', 10],
 ] as const) {
-  privateRanges.addSubnet(range, prefix, 'ipv6');
+  privateV6.addSubnet(range, prefix, 'ipv6');
 }
 
 const METADATA_HOSTS = new Set([
@@ -78,15 +80,17 @@ function cleanHost(host: string): string {
 }
 
 function isPrivateOrLoopback(address: string, family: 4 | 6): boolean {
-  return privateRanges.check(address, family === 4 ? 'ipv4' : 'ipv6');
+  return family === 4
+    ? privateV4.check(address, 'ipv4')
+    : privateV6.check(address, 'ipv6');
 }
 
 function isBlocked(address: string, family: 4 | 6): boolean {
   const type = family === 4 ? 'ipv4' : 'ipv6';
-  if (blocked.check(address, type)) return true;
+  if ((family === 4 ? blockedV4 : blockedV6).check(address, type)) return true;
   if (family === 6 && !globalIpv6.check(address, 'ipv6')) {
     // Let the explicit private-network policy below decide ULA, loopback and link-local.
-    return !privateRanges.check(address, 'ipv6');
+    return !privateV6.check(address, 'ipv6');
   }
   return false;
 }
