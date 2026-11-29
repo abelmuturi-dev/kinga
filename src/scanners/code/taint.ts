@@ -1169,6 +1169,71 @@ class FunctionAnalysis {
     return false;
   }
 
+  private branchExits(statement: ts.Statement): boolean {
+    if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) return true;
+    if (ts.isBlock(statement)) {
+      const last = statement.statements.at(-1);
+      return last ? this.branchExits(last) : false;
+    }
+    if (ts.isIfStatement(statement)) {
+      return (
+        statement.elseStatement !== undefined &&
+        this.branchExits(statement.thenStatement) &&
+        this.branchExits(statement.elseStatement)
+      );
+    }
+    return false;
+  }
+
+  /**
+   * A rejecting typeof guard proves a request value is a scalar string on the path
+   * that reaches the sink. This is specifically relevant to MongoDB operator injection:
+   * an object such as {$ne: null} cannot pass the guard.
+   */
+  private hasStringTypeGuard(node: ts.Node): boolean {
+    const valueText = unwrap(node).getText(this.source);
+    let parent: ts.Node | undefined = node.parent;
+    while (parent) {
+      if (ts.isBlock(parent)) {
+        const nodeStart = node.getStart(this.source);
+        const nodeEnd = node.getEnd();
+        const containing = parent.statements.findIndex(
+          (statement) =>
+            statement.getStart(this.source) <= nodeStart && statement.getEnd() >= nodeEnd,
+        );
+        for (const statement of parent.statements.slice(0, containing)) {
+          if (!ts.isIfStatement(statement)) continue;
+          const condition = unwrap(statement.expression);
+          if (!ts.isBinaryExpression(condition)) continue;
+          const operator = condition.operatorToken.kind;
+          const left = unwrap(condition.left);
+          const right = unwrap(condition.right);
+          const isTypeCheck =
+            ts.isTypeOfExpression(left) &&
+            left.expression.getText(this.source) === valueText &&
+            ts.isStringLiteralLike(right) &&
+            right.text === 'string';
+          if (!isTypeCheck) continue;
+          const rejectsWhenTrue =
+            operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+            operator === ts.SyntaxKind.ExclamationEqualsToken;
+          const acceptsWhenTrue =
+            operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+            operator === ts.SyntaxKind.EqualsEqualsToken;
+          if (rejectsWhenTrue && this.branchExits(statement.thenStatement)) return true;
+          if (
+            acceptsWhenTrue &&
+            statement.elseStatement &&
+            this.branchExits(statement.elseStatement)
+          )
+            return true;
+        }
+      }
+      parent = parent.parent;
+    }
+    return false;
+  }
+
   /**
    * Mongo-style filters built straight from request properties allow operator injection
    * (`{"$ne": null}`). Low confidence: schema casting in the ODM may already prevent it.
@@ -1187,6 +1252,7 @@ class FunctionAnalysis {
     if (!filter || !ts.isObjectLiteralExpression(filter)) return;
     for (const property of filter.properties) {
       if (!ts.isPropertyAssignment(property)) continue;
+      if (this.hasStringTypeGuard(property.initializer)) continue;
       const taint = this.taintOf(property.initializer);
       const direct = new Map([...taint].filter(([, origin]) => !origin.uncertain));
       if (direct.size > 0) this.report('nosql', name, call, direct, true);
