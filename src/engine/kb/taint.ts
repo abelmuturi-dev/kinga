@@ -30,7 +30,11 @@ execFile('convert', [file, 'out.png'], (err) => { /* ... */ });`,
     ],
     verify:
       'In a test environment, send shell metacharacters (; | $() backticks) in the input and confirm they are treated as plain data.',
-    references: [REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'), REF.cwe(78), 'https://portswigger.net/web-security/os-command-injection'],
+    references: [
+      REF.owasp('OS_Command_Injection_Defense_Cheat_Sheet'),
+      REF.cwe(78),
+      'https://portswigger.net/web-security/os-command-injection',
+    ],
   },
   'tainted-sql': {
     cwe: ['CWE-89'],
@@ -57,7 +61,12 @@ const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [req.para
     ],
     verify:
       'In a test environment, send a single quote and a UNION SELECT payload; the query must behave as if the input were plain text.',
-    references: [REF.owasp('SQL_Injection_Prevention_Cheat_Sheet'), REF.cwe(89), 'https://portswigger.net/web-security/sql-injection', 'https://portswigger.net/web-security/sql-injection/second-order'],
+    references: [
+      REF.owasp('SQL_Injection_Prevention_Cheat_Sheet'),
+      REF.cwe(89),
+      'https://portswigger.net/web-security/sql-injection',
+      'https://portswigger.net/web-security/sql-injection/second-order',
+    ],
   },
   'tainted-xss': {
     cwe: ['CWE-79'],
@@ -86,7 +95,12 @@ el.innerHTML = DOMPurify.sanitize(html);`,
     ],
     verify:
       'In a test environment, submit <img src=x onerror=alert(1)> and confirm it is shown as text.',
-    references: [REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'), REF.cwe(79), 'https://portswigger.net/web-security/cross-site-scripting', 'https://portswigger.net/web-security/cross-site-scripting/contexts'],
+    references: [
+      REF.owasp('Cross_Site_Scripting_Prevention_Cheat_Sheet'),
+      REF.cwe(79),
+      'https://portswigger.net/web-security/cross-site-scripting',
+      'https://portswigger.net/web-security/cross-site-scripting/contexts',
+    ],
   },
   'tainted-path': {
     cwe: ['CWE-22'],
@@ -114,7 +128,11 @@ res.sendFile(target);`,
     ],
     verify:
       'In a test environment, request ../../etc/passwd (and an encoded variant) and confirm it is rejected.',
-    references: [REF.owasp('Input_Validation_Cheat_Sheet'), REF.cwe(22), 'https://portswigger.net/web-security/file-path-traversal'],
+    references: [
+      REF.owasp('Input_Validation_Cheat_Sheet'),
+      REF.cwe(22),
+      'https://portswigger.net/web-security/file-path-traversal',
+    ],
   },
   'tainted-ssrf': {
     cwe: ['CWE-918'],
@@ -141,7 +159,12 @@ const r = await fetch(url, { redirect: 'error' });`,
     ],
     verify:
       'In a test environment, point the parameter at http://127.0.0.1 and http://169.254.169.254 and confirm both are refused.',
-    references: [REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet'), REF.cwe(918), 'https://portswigger.net/web-security/ssrf', 'https://portswigger.net/web-security/ssrf/blind'],
+    references: [
+      REF.owasp('Server_Side_Request_Forgery_Prevention_Cheat_Sheet'),
+      REF.cwe(918),
+      'https://portswigger.net/web-security/ssrf',
+      'https://portswigger.net/web-security/ssrf/blind',
+    ],
   },
   'tainted-redirect': {
     cwe: ['CWE-601'],
@@ -166,6 +189,11 @@ res.redirect(safe ? next : '/');`,
     ],
     verify:
       'Try ?next=https://evil.example and ?next=//evil.example in a test environment; both must land on your own site.',
-    references: [REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet'), REF.cwe(601), 'https://portswigger.net/web-security/dom-based/open-redirection'],
+    references: [
+      REF.owasp('Unvalidated_Redirects_and_Forwards_Cheat_Sheet'),
+      REF.cwe(601),
+      'https://portswigger.net/web-security/dom-based/open-redirection',
+    ],
   },
 };
+=== FORMAT OUTPUT: src/scanners/code/linetaint.ts ===
