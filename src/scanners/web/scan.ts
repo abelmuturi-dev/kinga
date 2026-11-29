@@ -8,6 +8,7 @@ import { isHtml, isLocalHost, type WebCheck, type WebContext, type WebLevel } fr
 import { findTags, resolveUrl } from './html.js';
 import { BudgetExceeded, HttpClient, isFailure, type HttpResult, type Snapshot } from './http.js';
 import { SessionJar } from './jar.js';
+import { createPinnedLookup, resolvePinnedAddress } from './network-policy.js';
 import { establishSession, type SessionOptions } from './session.js';
 import { probeLegacyProtocol, probeTls, probeTls13 } from './tls.js';
 
@@ -112,7 +113,7 @@ export async function runWebScan(
       'Authenticated scans cannot use --insecure; valid TLS certificate verification is required.',
     );
   }
-  if (options.level === 'active' && !local && !options.authorized) {
+  if (options.level === 'active' && !loopback && !options.authorized) {
     throw new UserError(
       `Active scanning sends extra probe requests, so it needs your confirmation that you own ${target.host} or have written permission to test it.\n` +
         `Re-run with --authorized to confirm, or use the default passive level.`,
@@ -150,6 +151,7 @@ export async function runWebScan(
     userAgent: BRAND.userAgent(options.version),
     insecure: options.insecure,
     sleep: options.sleep,
+    allowPrivateNetwork: options.authorized,
     ...(scopedAuth ? { auth: scopedAuth } : {}),
     ...(jar ? { session: jar } : {}),
   });
@@ -240,15 +242,23 @@ export async function runWebScan(
 
 async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> {
   const { target, client } = ctx;
+  let initialPin: Awaited<ReturnType<typeof resolvePinnedAddress>>;
+  try {
+    initialPin = await resolvePinnedAddress(target.hostname, options.authorized);
+  } catch (error) {
+    ctx.notes.push(`Network destination blocked: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const pinnedLookup = createPinnedLookup(initialPin);
 
   // 1. TLS handshake details (independent of the HTTP request).
   if (target.protocol === 'https:') {
     const port = Number(target.port || 443);
-    ctx.tls = await probeTls(target.hostname, port, options.timeoutMs);
+    ctx.tls = await probeTls(target.hostname, port, options.timeoutMs, pinnedLookup);
     if (options.level === 'active') {
       ctx.legacyTls = [
-        await probeLegacyProtocol(target.hostname, port, 'TLSv1', options.timeoutMs),
-        await probeLegacyProtocol(target.hostname, port, 'TLSv1.1', options.timeoutMs),
+        await probeLegacyProtocol(target.hostname, port, 'TLSv1', options.timeoutMs, pinnedLookup),
+        await probeLegacyProtocol(target.hostname, port, 'TLSv1.1', options.timeoutMs, pinnedLookup),
       ];
     }
   }
@@ -292,7 +302,7 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
   if (!isFailure(probe)) ctx.notFoundProbe = probe;
 
   if (target.protocol === 'https:') {
-    ctx.tls13 = await probeTls13(target.hostname, Number(target.port || 443), options.timeoutMs);
+    ctx.tls13 = await probeTls13(target.hostname, Number(target.port || 443), options.timeoutMs, pinnedLookup);
   }
 
   const seen = new Set<string>([first.finalUrl]);
