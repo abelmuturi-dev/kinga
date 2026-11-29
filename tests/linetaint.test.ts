@@ -198,6 +198,35 @@ describe('Python taint', () => {
     expect(classes(ruby, 'controller.rb')).toEqual(['sql@4']);
   });
 
+  it('recognises Laravel and Symfony request sources and raw SQL sinks', () => {
+    const laravel = [
+      '<?php',
+      'function show() {',
+      '  $name = request()->input("name");',
+      '  echo $name;',
+      '}',
+    ].join('\\n');
+    expect(classes(laravel, 'Controller.php')).toEqual(['xss@4']);
+
+    const symfony = [
+      '<?php',
+      'function search($request) {',
+      '  $name = $request->query->get("name");',
+      '  DB::select("SELECT * FROM users WHERE name = " . $name);',
+      '}',
+    ].join('\\n');
+    expect(classes(symfony, 'Controller.php')).toEqual(['sql@4']);
+  });
+
+  it('recognises async Python HTTP clients as SSRF sinks', () => {
+    const python = [
+      'async def proxy(request):',
+      '    target = request.query_params["url"]',
+      '    await client.get(target)',
+    ].join('\\n');
+    expect(classes(python, 'proxy.py')).toEqual(['ssrf@3']);
+  });
+
   it('ignores other languages', () => {
     expect(classes('$id = $_GET["id"];', 'a.txt')).toEqual([]);
   });
