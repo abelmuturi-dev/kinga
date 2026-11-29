@@ -23,6 +23,12 @@ describe('cli', () => {
     expect(h.out.join('\n')).toContain('kinga scan');
   });
 
+  it('requires authorization before enabling private-network web scans', async () => {
+    const { ctx, err } = fakeContext(dir);
+    expect(await run(['web', 'http://192.168.1.10', '--allow-private-network'], ctx)).toBe(2);
+    expect(err.join('\\n')).toContain('--allow-private-network also requires --authorized');
+  });
+
   it('suggests a command for a typo and exits 2', async () => {
     const { ctx, err } = fakeContext(dir);
     expect(await run(['scna'], ctx)).toBe(2);
