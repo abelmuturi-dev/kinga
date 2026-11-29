@@ -17,9 +17,9 @@ const MAX_PATTERN_LENGTH = 256;
  */
 export function compileSafePattern(source: string, flags = ''): SafePattern {
   if (source.length === 0 || source.length > MAX_PATTERN_LENGTH) {
-    throw new Error(`pattern must contain between 1 and ${MAX_PATTERN_LENGTH} characters.`);
+    throw new Error(\`pattern must contain between 1 and \${MAX_PATTERN_LENGTH} characters.\`);
   }
-  if (!/^(?!.*(.).*\\1)[imsu]*$/.test(flags)) {
+  if ([...flags].some((flag) => !'imsu'.includes(flag)) || new Set(flags).size !== flags.length) {
     throw new Error('pattern flags may contain only i, m, s or u, without duplicates.');
   }
 
@@ -27,7 +27,7 @@ export function compileSafePattern(source: string, flags = ''): SafePattern {
   if (flags.includes('i')) engineFlags |= RE2JS.CASE_INSENSITIVE;
   if (flags.includes('m')) engineFlags |= RE2JS.MULTILINE;
   if (flags.includes('s')) engineFlags |= RE2JS.DOTALL;
-  if (/(?<!\\\\)\\(\?<([=!])/.test(source)) engineFlags |= RE2JS.LOOKBEHINDS;
+  if (source.includes('(?<=') || source.includes('(?<!')) engineFlags |= RE2JS.LOOKBEHINDS;
 
   const compiled = RE2JS.compile(source, engineFlags);
   return {
