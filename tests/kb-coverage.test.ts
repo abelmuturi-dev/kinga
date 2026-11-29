@@ -2,6 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOPICS } from '../src/engine/advisor.js';
+import { CODE_TOPICS } from '../src/engine/kb/code.js';
+import { TAINT_TOPICS } from '../src/engine/kb/taint.js';
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -24,6 +26,16 @@ describe('knowledge-base coverage', () => {
       .filter(([k]) => k !== 'custom' && !TOPICS[k])
       .map(([k, f]) => `${k} (${f})`);
     expect(missing).toEqual([]);
+  });
+
+  it('links code and taint guidance to OWASP ASVS and WSTG', () => {
+    const standards = [
+      'https://asvs.owasp.org/',
+      'https://owasp.org/www-project-web-security-testing-guide/',
+    ];
+    for (const topic of [...Object.values(CODE_TOPICS), ...Object.values(TAINT_TOPICS)]) {
+      for (const standard of standards) expect(topic.references).toContain(standard);
+    }
   });
 
   it('every topic is used by at least one scanner (no dead guidance)', () => {
