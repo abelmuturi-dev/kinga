@@ -14,18 +14,18 @@ Kinga's detection and remediation guidance is informed by the public PortSwigger
 
 ## Vulnerability families mapped to scanner work
 
-| Family | Detection evidence Kinga should seek | Defensive guidance |
-|---|---|---|
-| SQL / NoSQL injection | Request-controlled values incorporated into query syntax; raw query APIs; unsafe filter objects; second-order use | Bound values, allow-list identifiers, use safe query builders and validate object shapes |
-| XSS / DOM XSS | Untrusted values reaching HTML, attribute, script, CSS, URL or DOM HTML sinks | Prefer text APIs and framework escaping; encode for the exact context; sanitise intentionally supported HTML |
-| OS command / code injection | Untrusted values reaching shell interpreters, dynamic evaluation or template engines | Avoid shells/eval; use fixed executables and structured arguments; constrain options and inputs |
-| Path traversal / file upload | Request-controlled paths, archive extraction, upload names, MIME/content handling and file writes | Canonicalise and enforce root containment; generate server-side names; store uploads outside executable web roots |
-| SSRF | User-controlled URL/host/partial URL flowing into HTTP clients, redirects, DNS or other protocol clients | Allow-list destinations; validate resolved IPs and every redirect; block private, loopback, link-local and metadata ranges |
-| Authentication / session | Weak password flows, MFA bypasses, session fixation, token/cookie scope and logout invalidation | Strong session lifecycle, secure cookie flags, rate limits, MFA and robust recovery flows |
-| Access control / IDOR | Object identifiers and role checks at server-side read/write boundaries; multi-step and alternate-route behavior | Enforce authorization on every object and operation, independent of UI visibility |
-| CSRF / CORS / clickjacking | State-changing requests, credentialed cross-origin behavior, weak origin checks and framing policy | Anti-CSRF tokens or equivalent robust design, exact origin allow-lists, frame-ancestors |
-| Deserialization / file parsing | Untrusted serialized object formats, XML entity expansion, parser options and unsafe archive handling | Avoid unsafe object deserialization; disable external entities; constrain parser and archive paths |
-| HTTP/API edge cases | Request parsing inconsistencies, cache keys, host headers, WebSocket authorization, GraphQL depth/cost and race windows | Normalize consistently, authorize each operation, isolate cache variation and bound resource use |
+| Family                         | Detection evidence Kinga should seek                                                                                    | Defensive guidance                                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| SQL / NoSQL injection          | Request-controlled values incorporated into query syntax; raw query APIs; unsafe filter objects; second-order use       | Bound values, allow-list identifiers, use safe query builders and validate object shapes                                   |
+| XSS / DOM XSS                  | Untrusted values reaching HTML, attribute, script, CSS, URL or DOM HTML sinks                                           | Prefer text APIs and framework escaping; encode for the exact context; sanitise intentionally supported HTML               |
+| OS command / code injection    | Untrusted values reaching shell interpreters, dynamic evaluation or template engines                                    | Avoid shells/eval; use fixed executables and structured arguments; constrain options and inputs                            |
+| Path traversal / file upload   | Request-controlled paths, archive extraction, upload names, MIME/content handling and file writes                       | Canonicalise and enforce root containment; generate server-side names; store uploads outside executable web roots          |
+| SSRF                           | User-controlled URL/host/partial URL flowing into HTTP clients, redirects, DNS or other protocol clients                | Allow-list destinations; validate resolved IPs and every redirect; block private, loopback, link-local and metadata ranges |
+| Authentication / session       | Weak password flows, MFA bypasses, session fixation, token/cookie scope and logout invalidation                         | Strong session lifecycle, secure cookie flags, rate limits, MFA and robust recovery flows                                  |
+| Access control / IDOR          | Object identifiers and role checks at server-side read/write boundaries; multi-step and alternate-route behavior        | Enforce authorization on every object and operation, independent of UI visibility                                          |
+| CSRF / CORS / clickjacking     | State-changing requests, credentialed cross-origin behavior, weak origin checks and framing policy                      | Anti-CSRF tokens or equivalent robust design, exact origin allow-lists, frame-ancestors                                    |
+| Deserialization / file parsing | Untrusted serialized object formats, XML entity expansion, parser options and unsafe archive handling                   | Avoid unsafe object deserialization; disable external entities; constrain parser and archive paths                         |
+| HTTP/API edge cases            | Request parsing inconsistencies, cache keys, host headers, WebSocket authorization, GraphQL depth/cost and race windows | Normalize consistently, authorize each operation, isolate cache variation and bound resource use                           |
 
 ## PortSwigger learning and validation references
 
@@ -49,3 +49,4 @@ Kinga's detection and remediation guidance is informed by the public PortSwigger
 ## Scope and attribution
 
 This knowledge map is original summary and engineering guidance. It links to PortSwigger's public resources rather than copying lesson text, lab solutions or payload collections. PortSwigger Academy is a learning source, not a license to claim that Kinga implements every topic. Each detection capability must be separately implemented, regression-tested and benchmarked. Dynamic, authorization, race-condition, cache and protocol-desynchronization issues often require runtime testing and manual review.
+=== FORMAT OUTPUT: src/engine/kb/taint.ts ===
