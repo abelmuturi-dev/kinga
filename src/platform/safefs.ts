@@ -278,8 +278,10 @@ export async function writeFileAtomic(
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
-    if (existing?.isSymbolicLink()) throw new UnsafePathError('Refusing to replace a symbolic-link output file.');
-    if (existing && !existing.isFile()) throw new UnsafePathError('Output path exists but is not a regular file.');
+    if (existing?.isSymbolicLink())
+      throw new UnsafePathError('Refusing to replace a symbolic-link output file.');
+    if (existing && !existing.isFile())
+      throw new UnsafePathError('Output path exists but is not a regular file.');
     if (options.mustExist === false && existing) {
       throw Object.assign(new Error('The output file already exists.'), { code: 'EEXIST' });
     }
@@ -297,8 +299,11 @@ export async function writeFileAtomic(
     }
     published = true;
     const directory = await fs.open(anchor.dirPath, C.O_RDONLY);
-    try { await directory.sync().catch(() => undefined); }
-    finally { await directory.close(); }
+    try {
+      await directory.sync().catch(() => undefined);
+    } finally {
+      await directory.close();
+    }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ELOOP') {
       throw new UnsafePathError('A symbolic link was encountered while writing the output.');
