@@ -28,7 +28,10 @@ explicitly request online vulnerability-intelligence updates.
 | **Dependencies**            | Known-vulnerable versions (npm, PyPI, Maven) from lockfiles, missing/duplicate lockfiles, unpinned versions, suspicious install scripts                                                                                                                                                                                                                                                  |
 
 Languages with dedicated rules: JavaScript/TypeScript, Python, Java/Kotlin, PHP, Ruby, Go, C#, plus
-shell, Terraform and templates.
+shell, Terraform and templates. Data-flow depth is not equal across these languages: JavaScript and
+TypeScript use the AST-assisted engine; PHP, Python, Java, Go, C# and Ruby currently use a
+line-oriented heuristic pass. The latter must not be interpreted as parser-backed, interprocedural
+analysis or proof that a value is exploitable.
 
 ## Kinga Advisor: the built-in "brain"
 
@@ -61,6 +64,14 @@ csrf-token-missing  (CWE-352)
 > technology-specific examples) plus reasoning rules. It is **not a neural language model**: it
 > answers questions it has topics for and says so when it does not. See
 > [docs/advisor.md](docs/advisor.md) for how it works and how to extend it.
+
+## Security knowledge, evidence and 2027 roadmap
+
+Kinga's built-in guidance is maintained as original, source-linked knowledge. Detection coverage,
+analysis depth and limitations are documented separately; a topic in the knowledge base does not
+mean every scanner can detect it. See
+[Security knowledge governance and 2027 coverage plan](docs/security-knowledge-governance.md)
+for source licensing, evidence levels, framework coverage and release gates.
 
 ## Install
 
