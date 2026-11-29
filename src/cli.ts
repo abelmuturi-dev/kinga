@@ -60,7 +60,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
     if (first === 'help') {
       const topic = rest[0];
       if (!topic) {
-        ctx.print(mainHelp());
+        ctx.print(styleHelp(mainHelp(), ctx.style));
         return 0;
       }
       const text = topicHelp(topic);
