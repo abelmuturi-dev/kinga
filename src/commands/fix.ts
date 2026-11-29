@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from '../platform/safefs.js';
 import { loadConfig } from '../core/config.js';
 import type { Finding } from '../core/types.js';
 import { UsageError, UserError } from '../errors.js';
@@ -199,7 +200,7 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
     const out = path.resolve(ctx.cwd, outFlag);
     if (out === root || isInside(root, out))
       throw new UserError('Choose a patch location outside the scanned project.');
-    await fs.writeFile(out, `${patch}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    await writeFileAtomic(out, `${patch}\n`, { mode: 0o600, mustExist: false });
     ctx.print(`Patch written to ${out} (apply with: git apply ${out})`);
   } else if (!flag(values, 'apply')) ctx.print(patch);
 
