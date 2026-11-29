@@ -65,6 +65,9 @@ export async function resolvePinnedAddress(
     : await dnsLookup(host, { all: true, verbatim: true });
   if (answers.length === 0) throw new Error(`DNS returned no addresses for ${host}`);
 
+  const explicitlyLoopbackHost = host === 'localhost' || host.endsWith('.localhost') ||
+    (literalFamily === 4 && host.startsWith('127.')) || (literalFamily === 6 && host === '::1');
+
   for (const answer of answers) {
     const family = answer.family as 4 | 6;
     const address = answer.address.toLowerCase();
@@ -75,9 +78,9 @@ export async function resolvePinnedAddress(
     if (isPrivateOrLoopback(address, family) && !allowPrivateNetwork) {
       // Loopback is intentionally retained for local development; private LAN and link-local
       // destinations require the explicit --authorized acknowledgement.
-      const loopback = family === 4
+      const loopback = explicitlyLoopbackHost && (family === 4
         ? address.startsWith('127.')
-        : address === '::1';
+        : address === '::1');
       if (!loopback) {
         throw new Error(
           `Destination resolves to private/link-local address ${address}; use --authorized only for an assessment you are permitted to conduct.`,
