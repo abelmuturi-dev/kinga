@@ -65,7 +65,7 @@ The HTTP client pins the vetted address into the socket lookup callback, preserv
 
 **Verification:** deterministic tests cover loopback, RFC1918, ULA, link-local, reserved/documentation, multicast, IPv4-mapped IPv6, cloud metadata, DNS-to-loopback rebinding, mixed public/private answers and explicitly authorised internal ranges. Full CI verification is recorded below.
 
-**Status:** Implemented; awaiting CI verification and independent adversarial testing.
+**Status:** Implemented and CI-verified; independent adversarial testing remains outstanding.
 
 ### KNG-SEC-04 â Child-process timeout and output accounting
 
@@ -83,6 +83,14 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 **Verified CI run for the ReDoS hardening:** [46252849187](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187), source commit `29914c261613e76ac80b2305d80df755f4d2b2da`.
 
 **Verified CI run for the atomic output writer:** [46254906212](https://github.com/abelmuturi-dev/kinga/actions/runs/46254906212), source commit `056aaa7484ae201242d5627d05deaea551b53a95`.
+
+**Verified CI run for DNS rebinding protection and the CLI terminal UI:** [46258298857](https://github.com/abelmuturi-dev/kinga/actions/runs/46258298857), source commit `e30b0ccb6eec9f8290bb25d2d9c020aef2f3ca8a`.
+
+- Node.js 22.13 and 24 passed formatting, lint, TypeScript type-checking and all 228 tests across 26 test files.
+- Both Node versions built successfully and Kinga's self-scan reported zero findings.
+- Production dependency audit reported zero vulnerabilities.
+- The pinned Juice Shop/DVWA corpus job completed successfully.
+
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
 - 217 tests across 25 test files passed after the filesystem hardening changes.
