@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EMPTY_CONFIG } from '../src/core/config.js';
+import { compileSafePattern } from '../src/core/safe-regex.js';
 import { scan } from '../src/framework.js';
 import { runCommand } from '../src/platform/exec.js';
 
@@ -179,7 +180,7 @@ describe('code scan', () => {
           confidence: 'medium',
           domain: 'code',
           category: 'custom',
-          pattern: /TODO-INTERNAL/,
+          pattern: compileSafePattern('TODO-INTERNAL'),
           appliesTo: () => true,
         },
       ],
