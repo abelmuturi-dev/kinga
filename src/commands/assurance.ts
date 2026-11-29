@@ -16,6 +16,7 @@ import {
   buildCycloneDx,
   compareScanResults,
   inspectDns,
+  runAuthorizedRecon,
   inspectJavaScriptAsset,
   loadScanResult,
   rephraseWithLocalModel,
@@ -88,6 +89,22 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
   if (action === 'dns') {
     if (!rest[0]) throw new UsageError('Usage: kinga assurance dns <domain>');
     ctx.print(JSON.stringify(await inspectDns(rest[0]), null, 2));
+    return 0;
+  }
+  if (action === 'recon') {
+    if (!rest[0] || !rest.includes('--authorized')) {
+      throw new UsageError(
+        'Usage: kinga assurance recon <domain> --authorized [--allow-private-network]',
+      );
+    }
+    if (rest.includes('--allow-private-network') && !rest.includes('--authorized')) {
+      throw new UsageError('--allow-private-network also requires --authorized.');
+    }
+    const report = await runAuthorizedRecon(rest[0], {
+      authorized: true,
+      allowPrivateNetwork: rest.includes('--allow-private-network'),
+    });
+    ctx.print(JSON.stringify(report, null, 2));
     return 0;
   }
   if (action === 'js') {
