@@ -38,7 +38,8 @@ export function renderText(result: ScanResult, style: Styler, options: TextOptio
   const shown = result.findings.filter((f) => SEVERITIES.indexOf(f.severity) <= limit);
 
   out.push(
-    style.cyan(style.bold(`${result.tool.name} security report`)) + style.dim(`  v${result.tool.version}`),
+    style.cyan(style.bold(`${result.tool.name} security report`)) +
+      style.dim(`  v${result.tool.version}`),
   );
   for (const t of result.targets) out.push(`  Target:   ${targetLabel(t)}`);
   out.push(`  Findings: ${result.findings.length} (${summaryLine(result)})`);
