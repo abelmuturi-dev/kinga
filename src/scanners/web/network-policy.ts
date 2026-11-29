@@ -52,7 +52,7 @@ function isBlocked(address: string, family: 4 | 6, allowPrivateNetwork: boolean)
   const type = family === 4 ? 'ipv4' : 'ipv6';
   if (blocked.check(address, type)) return true;
   if (family === 6 && !globalIpv6.check(address, 'ipv6')) {
-    return !(allowPrivateNetwork && privateRanges.check(address, 'ipv6'));
+    return !privateRanges.check(address, 'ipv6');
   }
   return false;
 }
