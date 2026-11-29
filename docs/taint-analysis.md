@@ -9,8 +9,9 @@ paths, SSRF, redirects, NoSQL filters).
 - PHP and Python: line-oriented variable tracking within a single file (`linetaint`), including
   upload and deserialization sinks.
 - Sanitizers are sink-specific: HTML escaping is considered only for XSS, shell quoting only for
-  command execution, and SQL escaping only when the escaped value is used inside a quoted SQL
-  literal. Numeric coercions are treated as scalar conversions. An arbitrary tagged template is
+  command execution, safe-filename helpers only for path sinks, and SQL escaping only when the
+  escaped value is used inside a quoted SQL literal. Numeric coercions are treated as scalar
+  conversions. An arbitrary tagged template is
   not assumed to parameterise SQL; only the explicit `Prisma.sql` tag is currently trusted.
 - PHP/Python validation checks are not assumed to protect a later sink because this pass cannot
   prove that the check dominates the use or validates the same value. Upload checks are likewise
