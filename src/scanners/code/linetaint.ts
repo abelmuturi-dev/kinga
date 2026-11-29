@@ -88,7 +88,7 @@ interface Lang {
   varRef: (name: string) => RegExp;
   strong: RegExp;
   escape: RegExp | null;
-  validate: (name: string) => RegExp;
+  safeByContext: Partial<Record<LineTaintClass, RegExp>>;
   passThrough: Set<string>;
   sinks: Sink[];
   functionStart: RegExp;
@@ -102,13 +102,13 @@ const PHP: Lang = {
   assign: /^\s*\$(\w+)(?:\[[^\]]*\])*\s*(\.?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\$${n}\\b`),
   strong:
-    /\b(?:intval|floatval|abs|htmlspecialchars|htmlentities|escapeshellarg|escapeshellcmd|basename|filter_var|urlencode|rawurlencode|md5|sha1|hash|crypt|password_hash|strlen|count|is_numeric|ctype_\w+|json_encode|bin2hex|random_int|mt_rand)\s*\((?:[^()]|\([^()]*\))*\)|\(\s*(?:int|integer|float|double|bool|boolean)\s*\)\s*\$?\w+(?:\[[^\]]*\])*/g,
+    /\b(?:intval|floatval|abs|strlen|count|is_numeric|ctype_\w+|random_int|mt_rand)\s*\((?:[^()]|\([^()]*\))*\)|\(\s*(?:int|integer|float|double|bool|boolean)\s*\)\s*\$?\w+(?:\[[^\]]*\])*/g,
   escape:
     /\b(?:\w*real_escape_string|addslashes|mysql_escape_string|pg_escape_string|quote)\s*\((?:[^()]|\([^()]*\))*\)/g,
-  validate: (n) =>
-    new RegExp(
-      `\\b(?:is_numeric|is_int|ctype_\\w+|filter_var|preg_match|in_array|array_key_exists|is_array)\\s*\\([^;]*\\$${n}\\b`,
-    ),
+  safeByContext: {
+    xss: /\b(?:htmlspecialchars|htmlentities)\s*\((?:[^()]|\([^()]*\))*\)/,
+    command: /\b(?:escapeshellarg|escapeshellcmd)\s*\((?:[^()]|\([^()]*\))*\)/,
+  },
   passThrough: new Set([
     'str_replace',
     'trim',
@@ -143,6 +143,10 @@ const PHP: Lang = {
     'array',
     'isset',
     'empty',
+    'htmlspecialchars',
+    'htmlentities',
+    'escapeshellarg',
+    'escapeshellcmd',
   ]),
   sinks: [
     {
@@ -192,13 +196,13 @@ const PY: Lang = {
     /\brequest\.(?:args|form|values|json|data|cookies|headers|files|GET|POST|query_params|get_json)\b|\binput\s*\(|\bsys\.argv\b|\bself\.get_argument\s*\(|\bself\.request\.(?:arguments|body|query)/,
   assign: /^\s*(\w+)\s*(\+?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\b${n}\\b`),
-  strong:
-    /\b(?:int|float|bool|len|escape|html\.escape|markupsafe\.escape|shlex\.quote|secure_filename|os\.path\.basename|quote|quote_plus|uuid\.UUID|hashlib\.\w+)\s*\((?:[^()]|\([^()]*\))*\)/g,
+  strong: /\b(?:int|float|bool|len|uuid\.UUID)\s*\((?:[^()]|\([^()]*\))*\)/g,
   escape: null,
-  validate: (n) =>
-    new RegExp(
-      `\\b(?:isdigit|isnumeric|fullmatch|match|isalnum)\\s*\\([^)]*\\b${n}\\b|\\b${n}\\.(?:isdigit|isnumeric|isalnum)\\(|\\b${n}\\s+(?:not\\s+)?in\\s+[\\[({A-Z_]`,
-    ),
+  safeByContext: {
+    xss: /\b(?:html\.escape|markupsafe\.escape|escape)\s*\((?:[^()]|\([^()]*\))*\)/,
+    command: /\bshlex\.quote\s*\((?:[^()]|\([^()]*\))*\)/,
+    path: /\b(?:secure_filename|os\.path\.basename)\s*\((?:[^()]|\([^()]*\))*\)/,
+  },
   passThrough: new Set([
     'str',
     'strip',
@@ -221,6 +225,10 @@ const PY: Lang = {
     'title',
     'dict',
     'list',
+    'escape',
+    'quote',
+    'secure_filename',
+    'basename',
   ]),
   sinks: [
     {
@@ -282,6 +290,7 @@ interface Taint {
   desc: string;
   /** Wrapped only in an escaping function: safe inside quotes, unsafe in a numeric/bare context. */
   escaped: boolean;
+  safeFor?: LineTaintClass[];
 }
 
 function clip(text: string, max = 60): string {
@@ -345,20 +354,31 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
   const flows: LineTaintFlow[] = [];
   const seen = new Set<string>();
   const stripStrong = (e: string): string => e.replace(lang.strong, ' ');
-  const stripAll = (e: string): string =>
-    lang.escape ? stripStrong(e).replace(lang.escape, ' ') : stripStrong(e);
 
   /** What untrusted data does this expression carry, if any? */
-  const taintOf = (expr: string, sqlContext: boolean): Taint | null => {
+  const taintOf = (expr: string, context: LineTaintClass | null): Taint | null => {
     const raw = stripStrong(expr);
-    const strict = stripAll(expr);
+    const safeFor = (Object.entries(lang.safeByContext) as Array<[LineTaintClass, RegExp]>)
+      .filter(([, pattern]) => pattern.test(raw))
+      .map(([cls]) => cls);
+    let strict = raw;
+    for (const pattern of Object.values(lang.safeByContext)) strict = strict.replace(pattern!, ' ');
+    if (context === 'sql' && lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
-    if (direct) return { line: 0, desc: clip(direct[0], 40), escaped: false };
-    const viaEscape = lang.escape ? lang.source.exec(raw) : null;
+    if (direct) {
+      if (context && safeFor.includes(context)) return null;
+      return {
+        line: 0,
+        desc: clip(direct[0], 40),
+        escaped: false,
+        ...(safeFor.length ? { safeFor } : {}),
+      };
+    }
+    const viaEscape = context === 'sql' && lang.escape ? lang.source.exec(raw) : null;
     if (viaEscape && lang.escape) {
-      // Escaping protects only values placed inside quotes.
+      // SQL escaping protects only values placed inside quotes.
       const quoted =
-        sqlContext && /['"]\s*\.?\s*(?:\w+\s*\(\s*)?$/.test(raw.slice(0, raw.search(lang.source)));
+        /['"]\s*\.?\s*(?:\w+\s*\(\s*)?$/.test(raw.slice(0, raw.search(lang.source)));
       if (!quoted)
         return {
           line: 0,
@@ -369,11 +389,10 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     for (const [name, t] of tainted) {
       const ref = lang.varRef(name);
       const quoted = new RegExp(`['"%]\\s*\\{?${isPhp ? '\\$' : ''}${name}\\b`).test(raw);
-      // SQL-escaped values are safe only inside quotes.
-      if (t.escaped && sqlContext && quoted) continue;
-      if (ref.test(strict)) return t;
-      // Only appears inside an escaping call: still dangerous in a bare/numeric context or non-SQL sink.
-      if (lang.escape && ref.test(raw)) return { ...t, escaped: true };
+      if (t.escaped && context === 'sql' && quoted) continue;
+      if (context && t.safeFor?.includes(context)) continue;
+      if (ref.test(strict) || ref.test(raw)) return t;
+      if (context === 'sql' && lang.escape && ref.test(raw)) return { ...t, escaped: true };
     }
     return null;
   };
@@ -388,7 +407,7 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
         /^(?:if|while|for|foreach|switch|array|list|isset|empty)$/.test(name)
       )
         continue;
-      if (taintOf(m[2] ?? '', false)) return true;
+      if (taintOf(m[2] ?? '', null)) return true;
     }
     return false;
   };
@@ -433,7 +452,7 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
       if (sink.arg === undefined) target = line.slice(afterIndex);
       else target = splitArgs(callArgs(lines, i, afterIndex))[sink.arg] ?? '';
       if (sink.cls === 'upload') continue;
-      const t = taintOf(target, sink.cls === 'sql');
+      const t = taintOf(target, sink.cls);
       if (t) report(sink.cls, sink.name, i, t);
     }
 
@@ -450,11 +469,11 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
 
     // HTML accumulated into an output variable counts as an HTML sink.
     if (lang.htmlVar.test(name) && /<[a-zA-Z/]/.test(rhs)) {
-      const t = taintOf(rhs, false);
+      const t = taintOf(rhs, 'xss');
       if (t) report('xss', `${isPhp ? '$' : ''}${name}`, i, t);
     }
 
-    const t = taintOf(rhs, sqlish);
+    const t = taintOf(rhs, sqlish ? 'sql' : null);
     const propagates = t && !consumedByCall(rhs);
     if (propagates && t) tainted.set(name, { ...t, line: t.line === 0 ? i + 1 : t.line });
     else if (op === '=' && !t) tainted.delete(name);
