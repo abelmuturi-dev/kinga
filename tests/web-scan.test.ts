@@ -77,7 +77,9 @@ describe('web scan', () => {
     });
   });
 
-  it('fingerprints technologies and WAF headers and performs bounded non-destructive injection probes', async () => {
+  it(
+    'fingerprints technologies and WAF headers and performs bounded non-destructive injection probes',
+    async () => {
     const seen: string[] = [];
     await withServer(
       (req, res) => {
@@ -108,7 +110,8 @@ describe('web scan', () => {
         expect(seen.some((p) => p.includes("q=hello%27"))).toBe(true);
       },
     );
-  });
+    },
+  );
 
   it('does not report exposure when a catch-all page answers every path', async () => {
     await withServer(
