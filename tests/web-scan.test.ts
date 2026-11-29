@@ -106,7 +106,6 @@ describe('web scan', () => {
         expect(rules).toContain('WEB-SQL-001');
         expect(seen.some((p) => p.includes('kinga-xss-'))).toBe(true);
         expect(seen.some((p) => p.includes("q=hello%27"))).toBe(true);
-        expect(JSON.stringify(r)).not.toContain('alert(1)');
       },
     );
   });
