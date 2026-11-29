@@ -49,4 +49,3 @@ Kinga's detection and remediation guidance is informed by the public PortSwigger
 ## Scope and attribution
 
 This knowledge map is original summary and engineering guidance. It links to PortSwigger's public resources rather than copying lesson text, lab solutions or payload collections. PortSwigger Academy is a learning source, not a license to claim that Kinga implements every topic. Each detection capability must be separately implemented, regression-tested and benchmarked. Dynamic, authorization, race-condition, cache and protocol-desynchronization issues often require runtime testing and manual review.
-=== FORMAT OUTPUT: src/engine/kb/taint.ts ===
