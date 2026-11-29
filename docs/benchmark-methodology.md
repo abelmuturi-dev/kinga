@@ -40,7 +40,9 @@ they are not the project's designated correct fix:
 - `redirectChallenge_2` always returns false and therefore blocks redirects (although it breaks
   the feature).
 
-These are labelled safe for the benchmark family. The LLM chatbot prompt-injection challenges are
+These are labelled safe for the benchmark family. The `restfulXssChallenge_2` variant remains
+unresolved until its exact downstream rendering context is verified, so it is held out of scoring.
+The LLM chatbot prompt-injection challenges are
 excluded as out of scope: prompt injection into an LLM tool policy is not conventional code
 injection. DVWA CSRF cases and stored-XSS cases are also unevaluated because Kinga does not yet
 model browser CSRF token behavior or database-persisted, cross-request taint flows. Weak session
