@@ -338,9 +338,7 @@ function extraLanguage(
 const JAVA: Lang = extraLanguage(
   /\b(?:request|httpRequest|servletRequest)\.(?:getParameter|getHeader|getQueryString|getPathInfo|getCookies|getInputStream|getReader)\s*\(|\b(?:request|httpRequest)\.(?:getParameterMap|getParameterNames)\s*\(/,
   /^\s*(?:(?:final|var|String|Object|int|long|boolean|double|float|char|byte|short|Path|File|URI|URL)\s+)?([A-Za-z_$][\w$]*)\s*(\+?=)\s*(.*)$/,
-  (n) => new RegExp("\\b" + n.replace(/[$]/g, "\\
-interface Taint {
-") + "\\b"),
+  (n) => new RegExp("\\b" + n + "\\b"),
   [
     { cls: 'sql', pattern: /\b\w+\.(?:executeQuery|executeUpdate|execute|query|queryForObject|update|prepareStatement)\s*\(/, name: 'JDBC query', arg: 0 },
     { cls: 'command', pattern: /\bRuntime\.getRuntime\s*\(\s*\)\s*\.exec\s*\(/, name: 'Runtime.exec', arg: 0 },
