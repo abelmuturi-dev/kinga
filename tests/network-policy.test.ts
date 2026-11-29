@@ -55,8 +55,17 @@ describe('web destination policy', () => {
     }
   });
 
-  it('rejects a DNS hostname that resolves to loopback or private space', async () => {
-    const rebindingLookup = async () => [{ address: '127.0.0.1', family: 4 }];
+  it('rejects DNS changes from a public answer to loopback or private space', async () => {
+    let calls = 0;
+    const rebindingLookup = async () => {
+      calls++;
+      return calls === 1
+        ? [{ address: '93.184.216.34', family: 4 }]
+        : [{ address: '127.0.0.1', family: 4 }];
+    };
+    await expect(
+      resolvePinnedAddress('rebind.example.test', false, rebindingLookup),
+    ).resolves.toMatchObject({ address: '93.184.216.34', family: 4 });
     await expect(
       resolvePinnedAddress('rebind.example.test', false, rebindingLookup),
     ).rejects.toThrow(/private|link-local/i);
@@ -75,6 +84,16 @@ describe('web destination policy', () => {
     await expect(resolvePinnedAddress('mixed.example.test', false, mixedLookup)).rejects.toThrow(
       /private|link-local/i,
     );
+  });
+
+  it('rejects a public A record paired with a private AAAA record', async () => {
+    const mixedLookup = async () => [
+      { address: '93.184.216.34', family: 4 },
+      { address: 'fd00::10', family: 6 },
+    ];
+    await expect(
+      resolvePinnedAddress('dual-stack.example.test', false, mixedLookup),
+    ).rejects.toThrow(/private|link-local/i);
   });
 
   it('pins the selected public answer from a vetted DNS set', async () => {
