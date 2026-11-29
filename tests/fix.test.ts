@@ -187,6 +187,16 @@ describe('kinga fix', () => {
     expect(out.join('\n')).toMatch(/Verification re-scan: 2 of 2/);
   });
 
+  it('refuses to apply when a non-Git backup already exists', async () => {
+    const source = path.join(dir, 'src', 'client.py');
+    const backup = `${source}.kinga-orig`;
+    await writeFile(backup, 'previous backup');
+    const { ctx } = fakeContext(dir);
+    expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
+    expect(await readFile(source, 'utf8')).toContain('verify=False');
+    expect(await readFile(backup, 'utf8')).toBe('previous backup');
+  });
+
   it('refuses to edit files with uncommitted changes in a git repository', async () => {
     try {
       execFileSync('git', ['init', '-q'], { cwd: dir });
