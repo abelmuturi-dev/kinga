@@ -132,7 +132,7 @@ describe('Python taint', () => {
 
   it('respects coercion and escaping helpers', () => {
     const py =
-      'def h():\n    n = int(request.args["n"])\n    cur.execute("SELECT * FROM t WHERE id = " + str(n))\n    return "<p>" + escape(request.args["x"]) + "</p>"\n';
+      'def h():\n    n = int(request.args["n"])\n    cur.execute("SELECT * FROM t WHERE id = " + str(n))\n    return "<p>" + html.escape(request.args["x"]) + "</p>"\n';
     expect(classes(py, 'a.py')).toEqual([]);
   });
 
