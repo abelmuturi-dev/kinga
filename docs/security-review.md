@@ -76,10 +76,12 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 
 ## Verification evidence
 
-**Verified CI run for the ReDoS hardening:** [46252849187](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187), source commit `29914c261613e76ac80b2305d80df755f4d2b2da`. The subsequent `docs/rules.md` change is documentation-only.
+**Verified CI run for the ReDoS hardening:** [46252849187](https://github.com/abelmuturi-dev/kinga/actions/runs/46252849187), source commit `29914c261613e76ac80b2305d80df755f4d2b2da`.
+
+**Verified CI run for the atomic output writer:** [46254906212](https://github.com/abelmuturi-dev/kinga/actions/runs/46254906212), source commit `056aaa7484ae201242d5627d05deaea551b53a95`.
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
-- 216 tests across 25 test files passed in the previous fully verified run; the current filesystem hardening change is awaiting its final clean CI run.
+- 217 tests across 25 test files passed after the filesystem hardening changes.
 - Production dependency audit reported zero vulnerabilities.
 - TypeScript build passed on both Node versions.
 - Kinga's self-scan reported zero findings.
