@@ -10,6 +10,8 @@
 - `kinga assurance corpus`: evaluation against pinned OWASP Juice Shop and DVWA snapshots.
 - Authenticated scanning: `--auth-config` login (form/JSON, CSRF, TOTP, `--auth-code`), one attempt,
   avoid paths, session fixation check (WEB-SES-001/002).
+- Post-merge hardening: sink-specific taint sanitizers, complete inferred benchmark scoring, symlink-safe
+  staged fixes with backup protection, and origin/path/Secure-scoped session cookies.
 
 ## 0.1.0
 
