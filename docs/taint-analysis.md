@@ -8,6 +8,10 @@ paths, SSRF, redirects, NoSQL filters).
   across files (relative `import`/`require`) are found. Findings carry a hop-by-hop trace.
 - PHP and Python: line-oriented variable tracking within a single file (`linetaint`), including
   upload and deserialization sinks.
+- Java, Go, C# and Ruby: conservative line-oriented, intra-method assignment tracking for selected
+  framework sources and dangerous sinks. These adapters are an initial data-flow layer, not
+  language-native AST/control-flow analysis; they do not model branches, aliases, callbacks,
+  complex object properties, framework dependency injection or cross-file flows.
 - Sanitizers are sink-specific: HTML escaping is considered only for XSS, shell quoting only for
   command execution, safe-filename helpers only for path sinks, and SQL escaping only when the
   escaped value is used inside a quoted SQL literal. Numeric coercions are treated as scalar
