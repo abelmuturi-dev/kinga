@@ -91,6 +91,7 @@ The runner uses `shell: false`, which is positive. On timeout it kills the direc
 - Production dependency audit reported zero vulnerabilities.
 - The pinned Juice Shop/DVWA corpus job completed successfully.
 
+**Earlier CI evidence:**
 
 - Node.js 22.13 and 24 both passed the complete `npm run check` pipeline.
 - 217 tests across 25 test files passed after the filesystem hardening changes.
