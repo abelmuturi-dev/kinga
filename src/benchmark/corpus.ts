@@ -245,7 +245,9 @@ export async function juiceShopUnits(
       family: accepts[0] ?? 'injection',
       provenance: fix[3]
         ? 'Juice Shop coding challenge: the correct fix'
-        : 'Juice Shop coding challenge: an incorrect fix that leaves the vulnerability',
+        : JUICE_SAFE_FIX_VARIANTS.has(`${key}_${fix[2]}`)
+          ? 'Manual review: safe for the labelled vulnerability family'
+          : 'Juice Shop coding challenge: an incorrect fix that leaves the vulnerability',
     });
   }
 
