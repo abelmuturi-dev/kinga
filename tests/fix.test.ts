@@ -248,7 +248,7 @@ describe('kinga fix', () => {
     try {
       const { ctx, out } = fakeContext(dir);
       expect(await run(['fix', dir, '--apply'], ctx)).toBe(1);
-      expect(out.join('\\n')).toContain('automatic rollback was incomplete');
+      expect(out.join(' ')).toContain('automatic rollback was incomplete');
       const entries = await fsPromises.readdir(path.join(dir, 'src'));
       const recovery = entries.filter((name) => name.includes('.kinga-rollback-'));
       expect(recovery).toHaveLength(1);
