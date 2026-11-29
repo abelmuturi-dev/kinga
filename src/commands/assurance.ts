@@ -100,11 +100,15 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
     if (rest.includes('--allow-private-network') && !rest.includes('--authorized')) {
       throw new UsageError('--allow-private-network also requires --authorized.');
     }
-    const report = await runAuthorizedRecon(rest[0], {
-      authorized: true,
-      allowPrivateNetwork: rest.includes('--allow-private-network'),
-    });
-    ctx.print(JSON.stringify(report, null, 2));
+    try {
+      const report = await runAuthorizedRecon(rest[0], {
+        authorized: true,
+        allowPrivateNetwork: rest.includes('--allow-private-network'),
+      });
+      ctx.print(JSON.stringify(report, null, 2));
+    } catch (error) {
+      throw new UserError(error instanceof Error ? error.message : String(error));
+    }
     return 0;
   }
   if (action === 'js') {
