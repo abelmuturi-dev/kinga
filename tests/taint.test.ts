@@ -31,6 +31,26 @@ describe('AST taint analysis', () => {
     expect(flows.some((flow) => flow.class === 'nosql')).toBe(true);
   });
 
+  it('does not report NoSQL injection after a rejecting scalar-string guard', () => {
+    const source = [
+      'export function updateProductReviews() {',
+      '  return (req, res) => {',
+      "    if (typeof req.body.id !== 'string') {",
+      '      res.status(400).send();',
+      '      return;',
+      '    }',
+      '    db.reviewsCollection.update(',
+      '      { _id: req.body.id },',
+      '      { $set: { message: req.body.message } },',
+      '      { multi: true },',
+      '    );',
+      '  };',
+      '}',
+    ].join('\n');
+    const flows = analyseTaint(source, 'routes/updateProductReviews.ts');
+    expect(flows.some((flow) => flow.class === 'nosql')).toBe(false);
+  });
+
   it('tracks tainted values into SQL and DOM sinks', () => {
     const flows = analyseTaint(
       'const value = req.body.name;\ndb.query("SELECT * FROM users WHERE name = " + value);\nelement.innerHTML = value;',
