@@ -19,8 +19,11 @@ for (const [range, prefix] of [
 ] as const) add(range, prefix, 'ipv4');
 for (const [range, prefix] of [
   ['::', 128], ['::ffff:0:0', 96], ['64:ff9b:1::', 48], ['100::', 64],
-  ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20], ['ff00::', 8],
+  ['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20], ['ff00::', 8],
 ] as const) add(range, prefix, 'ipv6');
+
+const globalIpv6 = new BlockList();
+globalIpv6.addSubnet('2000::', 3, 'ipv6');
 
 const privateRanges = new BlockList();
 for (const [range, prefix] of [
@@ -45,14 +48,22 @@ function isPrivateOrLoopback(address: string, family: 4 | 6): boolean {
   return privateRanges.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-function isBlocked(address: string, family: 4 | 6): boolean {
-  return blocked.check(address, family === 4 ? 'ipv4' : 'ipv6');
+function isBlocked(address: string, family: 4 | 6, allowPrivateNetwork: boolean): boolean {
+  const type = family === 4 ? 'ipv4' : 'ipv6';
+  if (blocked.check(address, type)) return true;
+  if (family === 6 && !globalIpv6.check(address, 'ipv6')) {
+    return !(allowPrivateNetwork && privateRanges.check(address, 'ipv6'));
+  }
+  return false;
 }
 
 /** Resolve all answers, reject unsafe mixed DNS sets, and return one address to pin to the socket. */
+type LookupAll = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
+
 export async function resolvePinnedAddress(
   hostname: string,
   allowPrivateNetwork = false,
+  lookupHost: LookupAll = (host) => dnsLookup(host, { all: true, verbatim: true }),
 ): Promise<PinnedAddress> {
   const host = cleanHost(hostname);
   if (METADATA_HOSTS.has(host) || host.endsWith('.metadata.google.internal')) {
@@ -62,7 +73,7 @@ export async function resolvePinnedAddress(
   const literalFamily = isIP(host);
   const answers = literalFamily
     ? [{ address: host, family: literalFamily }]
-    : await dnsLookup(host, { all: true, verbatim: true });
+    : await lookupHost(host);
   if (answers.length === 0) throw new Error(`DNS returned no addresses for ${host}`);
 
   const explicitlyLoopbackHost = host === 'localhost' || host.endsWith('.localhost') ||
@@ -72,7 +83,7 @@ export async function resolvePinnedAddress(
     const family = answer.family as 4 | 6;
     const address = answer.address.toLowerCase();
     if (METADATA_IPS.has(address)) throw new Error('Cloud metadata IP addresses are blocked.');
-    if (isBlocked(address, family)) {
+    if (isBlocked(address, family, allowPrivateNetwork)) {
       throw new Error(`Destination resolves to a non-routable or reserved address: ${address}`);
     }
     if (isPrivateOrLoopback(address, family) && !allowPrivateNetwork) {
