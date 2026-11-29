@@ -4,8 +4,9 @@
  * It follows untrusted input (superglobals, `request.*`) through assignments, string building and
  * interpolation within a file, then reports when a tracked value reaches a sensitive call. It is a
  * text-level heuristic: no parser, no control flow, no cross-function or cross-file tracking.
- * Recognised validation calls (`is_numeric`, `in_array`, ...) clear a variable even though the
- * outcome of the check is not enforced, which trades a few misses for far fewer false alarms.
+ * Validation conditions are not treated as sanitizers: this pass has no control-flow model and
+ * cannot prove that a check dominates a sink or applies to the same value. This may add review
+ * candidates for guarded code, but avoids silently clearing taint after an unrelated check.
  * Results are review candidates, never proof.
  */
 
@@ -343,11 +344,6 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
   const tainted = new Map<string, Taint>();
   const flows: LineTaintFlow[] = [];
   const seen = new Set<string>();
-  const hasUploadValidation =
-    /\b(?:in_array|getimagesize|finfo_\w+|mime_content_type|imagecreatefrom\w+|random_bytes|uniqid)\s*\(/.test(
-      text,
-    );
-
   const stripStrong = (e: string): string => e.replace(lang.strong, ' ');
   const stripAll = (e: string): string =>
     lang.escape ? stripStrong(e).replace(lang.escape, ' ') : stripStrong(e);
@@ -419,10 +415,8 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     if (lang.comment.test(line)) return;
     if (lang.functionStart.test(line)) tainted.clear();
 
-    // Validation calls clear the variables they inspect.
-    for (const name of [...tainted.keys()])
-      if (lang.validate(name).test(line)) tainted.delete(name);
-
+    // Do not clear taint merely because a validation helper appears on this line.
+    // Without control-flow analysis we cannot prove its result guards the later sink.
     const assignment = lang.assign.exec(line);
     const rhs = assignment?.[3] ?? '';
     const sqlish = /\b(?:select|insert|update|delete)\b[\s\S]*\b(?:from|into|set|where)\b/i.test(
@@ -443,12 +437,7 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
       if (t) report(sink.cls, sink.name, i, t);
     }
 
-    if (
-      isPhp &&
-      /\bmove_uploaded_file\s*\(/.test(line) &&
-      /\$_FILES\b/.test(text) &&
-      !hasUploadValidation
-    )
+    if (isPhp && /\bmove_uploaded_file\s*\(/.test(line) && /\$_FILES\b/.test(line))
       report('upload', 'move_uploaded_file', i, {
         line: 0,
         desc: '$_FILES upload',
