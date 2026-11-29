@@ -399,6 +399,9 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     if (contextualSanitizer) strict = strict.replace(contextualSanitizer, ' ');
     if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
+    if (raw.includes('mysqli_real_escape_string')) {
+      process.stdout.write(`DEBUG_ASSIGN ${JSON.stringify({ raw, strict, escapeMatch: lang.escape ? new RegExp(lang.escape.source).test(raw) : false, direct: direct?.[0], tainted: [...tainted] })}\\n`);
+    }
     if (direct) {
       if (context && safeFor.includes(context)) return null;
       return {
@@ -434,6 +437,9 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
           const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
           return quotedLiteral || quotedConcat;
         });
+      if (context === 'sql' && raw.includes('$id')) {
+        process.stdout.write(`DEBUG_QUERY ${JSON.stringify({ raw, strict, name, escaped: t.escaped, quoted })}\\n`);
+      }
       if (t.escaped && context === 'sql' && quoted) continue;
       if (context && t.safeFor?.includes(context)) continue;
       if (ref.test(strict)) return t;
