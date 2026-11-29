@@ -196,4 +196,3 @@ res.redirect(safe ? next : '/');`,
     ],
   },
 };
-=== FORMAT OUTPUT: src/scanners/code/linetaint.ts ===
