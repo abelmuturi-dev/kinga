@@ -208,7 +208,7 @@ const PHP: Lang = {
 
 const PY: Lang = {
   source:
-    /\brequest\.(?:args|form|values|json|data|cookies|headers|files|GET|POST|query_params|get_json)\b|\binput\s*\(|\bsys\.argv\b|\bself\.get_argument\s*\(|\bself\.request\.(?:arguments|body|query)/,
+    /\brequest\.(?:args|form|values|json|data|cookies|headers|files|GET|POST|query_params|path_params|view_args|environ|get_json|path|url)\b|\b(?:request|self\.request)\.(?:META|COOKIES|FILES|GET|POST)\b|\binput\s*\(|\bsys\.argv\b|\bself\.get_(?:argument|query_argument|body_argument)\s*\(|\bself\.request\.(?:arguments|body|query)/,
   assign: /^\s*(\w+)\s*(\+?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\b${n}\\b`),
   strong: /\b(?:int|float|bool|len|uuid\.UUID)\s*\((?:[^()]|\([^()]*\))*\)/g,
@@ -399,9 +399,6 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
     if (contextualSanitizer) strict = strict.replace(contextualSanitizer, ' ');
     if (lang.escape) strict = strict.replace(lang.escape, ' ');
     const direct = lang.source.exec(strict);
-    if (raw.includes('mysqli_real_escape_string')) {
-      process.stdout.write(`DEBUG_ASSIGN ${JSON.stringify({ raw, strict, escapeMatch: lang.escape ? new RegExp(lang.escape.source).test(raw) : false, direct: direct?.[0], tainted: [...tainted] })}\\n`);
-    }
     if (direct) {
       if (context && safeFor.includes(context)) return null;
       return {
@@ -433,16 +430,10 @@ function analyse(text: string, lang: Lang, isPhp: boolean): LineTaintFlow[] {
           const index = match.index ?? 0;
           const before = raw.slice(0, index).trimEnd();
           const after = raw.slice(index + match[0].length).trimStart();
-          const quotedLiteral = /['"]\\{?$/.test(before) && /^\\}?[^'"]*['"]/.test(after);
-          const quotedConcat = /['"]["']?\\s*\\.$/.test(before) && /^\\.\\s*["']/.test(after);
-          if (context === 'sql' && raw.includes('$id')) {
-            process.stdout.write(`DEBUG_QUOTES ${JSON.stringify({ before, after, quotedLiteral, quotedConcat, match: match[0], pattern: variablePattern.source })}\\n`);
-          }
+          const quotedLiteral = /['"]\{?$/.test(before) && /^\}?[^'"]*['"]/.test(after);
+          const quotedConcat = /['"]["']?\s*\.$/.test(before) && /^\.\s*["']/.test(after);
           return quotedLiteral || quotedConcat;
         });
-      if (context === 'sql' && raw.includes('$id')) {
-        process.stdout.write(`DEBUG_QUERY ${JSON.stringify({ raw, strict, name, escaped: t.escaped, quoted })}\\n`);
-      }
       if (t.escaped && context === 'sql' && quoted) continue;
       if (context && t.safeFor?.includes(context)) continue;
       if (ref.test(strict)) return t;
