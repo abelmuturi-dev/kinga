@@ -31,8 +31,9 @@ and `challenges.yml` categories. For DVWA, `low`, `medium` and `impossible` sour
 (`high` is excluded). Each unit is scored TP/FP/FN/TN per vulnerability family using finding CWE
 ids. Commits are pinned in `benchmark/corpus.pins.json`.
 
-Measured on the 91 labelled units, before and after this release: precision 96.0% to 97.6%,
-recall 35.3% to 58.8%. Caveats: this is a development set, because rules were tuned after seeing
+An earlier development run on 91 labelled units recorded precision 96.0% to 97.6% and recall
+35.3% to 58.8%. Those figures predate the post-merge taint, sanitizer and scanner-safety corrections
+now in the repository; rerun the corpus command before treating any numbers as current. Caveats: this is a development set, because rules were tuned after seeing
 results, so the numbers are optimistic. Categories that are not code-level (66 Juice Shop, 27 DVWA)
 are reported as unevaluated, 222 findings fall in unlabelled files and were not adjudicated, and
 logic flaws (redirect allow-list bypasses, CSRF, crypto semantics) are mostly missed. One known
