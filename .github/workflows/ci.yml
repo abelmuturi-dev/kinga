@@ -14,13 +14,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - name: TEMP generate dependency lockfile for RE2JS
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          echo '###LOCKFILE_BEGIN'
-          base64 -w0 package-lock.json
-          echo
-          echo '###LOCKFILE_END'
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
