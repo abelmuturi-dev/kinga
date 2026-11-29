@@ -233,6 +233,26 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
         `These files have uncommitted changes, so Kinga will not edit them: ${dirty.join(', ')}.\nCommit or stash first (so the edit can be undone), or pass --allow-dirty.`,
       );
   }
+  // In a non-Git directory, make every backup before changing any source file. Never
+  // silently continue when a previous backup exists: it may be the only copy of earlier work.
+  if (!inRepo) {
+    for (const file of byFile.keys()) {
+      const backup = `${path.resolve(root, file)}.kinga-orig`;
+      if (await fs.lstat(backup).then(() => true, () => false)) {
+        throw new UserError(
+          `Refusing to overwrite existing backup ${backup}. Move it aside before applying fixes.`,
+        );
+      }
+    }
+    for (const file of byFile.keys()) {
+      const abs = path.resolve(root, file);
+      await fs.writeFile(`${abs}.kinga-orig`, texts.get(file) ?? '', {
+        flag: 'wx',
+        mode: 0o600,
+      });
+    }
+  }
+
   let applied = 0;
   for (const [file, items] of byFile) {
     const abs = path.resolve(root, file);
@@ -248,10 +268,6 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
       items.map((i) => i.edit),
     );
     if (result.applied.length === 0) continue;
-    if (!inRepo)
-      await fs
-        .writeFile(`${abs}.kinga-orig`, original, { flag: 'wx', mode: 0o600 })
-        .catch(() => undefined);
     const mode = (await fs.stat(abs)).mode;
     const tmp = `${abs}.kinga-tmp-${process.pid}`;
     await fs.writeFile(tmp, result.text, { mode });
