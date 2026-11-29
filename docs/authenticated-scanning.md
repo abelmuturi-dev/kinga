@@ -75,7 +75,7 @@ Safety rules: one login attempt per scan (a wrong password or code is never retr
 is not locked); credentials go only to the configured origin and never to a redirect target on
 another origin; HTTPS is required for non-loopback hosts; `--authorized` is required; `--insecure`
 is refused; paths in `avoidPaths` are never requested; secrets and session values never appear in
-output. Hidden CSRF fields on the login page are copied automatically. Kinga also reports a session
+output. Session cookies are restricted to the configured origin and honour their Path and Secure attributes. Hidden CSRF fields on the login page are copied automatically. Kinga also reports a session
 cookie that is not renewed at login (session fixation).
 
 Not supported: SSO or identity-provider redirects, CAPTCHAs, push-approval MFA and refresh-token
