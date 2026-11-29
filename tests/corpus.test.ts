@@ -63,11 +63,12 @@ describe('pinned corpus evaluation', () => {
         'chatbotGreedyInjectionChallenge_1.ts',
         'loginAdminChallenge_3.ts',
         'redirectChallenge_2.ts',
+        'restfulXssChallenge_2.ts',
       ].map((name) => writeFile(path.join(fixes, name), 'export const fixture = true;')),
     );
 
     const result = await juiceShopUnits(root);
-    expect(result.unevaluated).toBe(1);
+    expect(result.unevaluated).toBe(2);
     expect(
       result.units
         .map((unit) => [unit.id, unit.label])
