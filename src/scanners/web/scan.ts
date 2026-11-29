@@ -246,7 +246,9 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
   try {
     initialPin = await resolvePinnedAddress(target.hostname, options.authorized);
   } catch (error) {
-    ctx.notes.push(`Network destination blocked: ${error instanceof Error ? error.message : String(error)}`);
+    ctx.notes.push(
+      `Network destination blocked: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return;
   }
   const pinnedLookup = createPinnedLookup(initialPin);
@@ -302,7 +304,12 @@ async function collect(ctx: WebContext, options: WebScanOptions): Promise<void> 
   if (!isFailure(probe)) ctx.notFoundProbe = probe;
 
   if (target.protocol === 'https:') {
-    ctx.tls13 = await probeTls13(target.hostname, Number(target.port || 443), options.timeoutMs, pinnedLookup);
+    ctx.tls13 = await probeTls13(
+      target.hostname,
+      Number(target.port || 443),
+      options.timeoutMs,
+      pinnedLookup,
+    );
   }
 
   const seen = new Set<string>([first.finalUrl]);
