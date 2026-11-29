@@ -20,3 +20,27 @@ jobs:
       - run: npm run build
       - name: Kinga scans itself
         run: node dist/cli.js code . --fail-on high
+
+  corpus:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Fetch pinned vulnerable source snapshots (never execute them)
+        run: npm run corpus:fetch
+      - name: Evaluate pinned Juice Shop and DVWA
+        run: node dist/cli.js assurance corpus --juice-shop .corpus/juice-shop --dvwa .corpus/dvwa --detail > corpus-report.json
+      - name: Preserve reproducible corpus report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinga-pinned-corpus-report
+          path: corpus-report.json
+          if-no-files-found: error
+          retention-days: 90
