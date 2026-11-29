@@ -5,6 +5,7 @@ import { evaluateBenchmark } from '../benchmark/metrics.js';
 import { runRuleFixtureBenchmark, RULE_FIXTURES } from '../benchmark/fixtures.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from '../platform/safefs.js';
 import type { Context } from '../context.js';
 import { UsageError, UserError } from '../errors.js';
 import {
@@ -253,10 +254,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
     const report = auditApiContract(document);
     const json = `${JSON.stringify(report, null, 2)}\n`;
     if (rest[1]) {
-      await fs.writeFile(path.resolve(ctx.cwd, rest[1]), json, {
-        encoding: 'utf8',
-        mode: 0o600,
-      });
+      await writeFileAtomic(path.resolve(ctx.cwd, rest[1]), json, { mode: 0o600 });
       ctx.print(`API contract report written to ${rest[1]} (${report.issues.length} issues).`);
     } else {
       ctx.print(json);
@@ -303,11 +301,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
     }
     if (rest[2]) {
       const output = path.resolve(ctx.cwd, rest[2]);
-      await fs.writeFile(output, `${preview.patch}\n`, {
-        encoding: 'utf8',
-        mode: 0o600,
-        flag: 'wx',
-      });
+      await writeFileAtomic(output, `${preview.patch}\n`, { mode: 0o600, mustExist: false });
       ctx.print(`Review-only patch written to ${output}; source files were not changed.`);
     } else {
       ctx.print(preview.patch);
@@ -354,7 +348,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
     const result = await loadScanResult(path.resolve(ctx.cwd, rest[0]));
     const json = `${JSON.stringify(buildComplianceReport(result.findings), null, 2)}\n`;
     if (rest[1]) {
-      await fs.writeFile(path.resolve(ctx.cwd, rest[1]), json, { encoding: 'utf8', mode: 0o600 });
+      await writeFileAtomic(path.resolve(ctx.cwd, rest[1]), json, { mode: 0o600 });
       ctx.print(`Indicative compliance mapping written to ${rest[1]}.`);
     } else ctx.print(json);
     return 0;
