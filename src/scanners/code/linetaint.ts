@@ -1,5 +1,5 @@
 /**
- * Variable-tracking taint pass for PHP and Python.
+ * Variable-tracking taint pass for PHP, Python, Java, Go, C# and Ruby.
  *
  * It follows untrusted input (superglobals, `request.*`) through assignments, string building and
  * interpolation within a file, then reports when a tracked value reaches a sensitive call. It is a
@@ -98,7 +98,7 @@ interface Lang {
 
 const PHP: Lang = {
   source:
-    /\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b|\$_SERVER\s*\[\s*['"](?:HTTP_\w+|QUERY_STRING|REQUEST_URI|PHP_SELF)['"]\s*\]|php:\/\/input/,
+    /\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b|\$_SERVER\s*\[\s*['"](?:HTTP_\w+|QUERY_STRING|REQUEST_URI|PHP_SELF)['"]\s*\]|php:\/\/input|\brequest\(\)\s*->\s*(?:input|query|post|all)\s*\(|\$request\s*->\s*(?:query|request|cookies|headers|files)\b|\bYii::\$app\s*->\s*request\s*->\s*(?:get|post)\s*\(|\$this\s*->\s*request\s*->\s*(?:getQuery|getData|getParam)\s*\(/,
   assign: /^\s*\$(\w+)(?:\[[^\]]*\])*\s*(\.?=)(?!=)\s*(.*)$/,
   varRef: (n) => new RegExp(`\\$${n}\\b`),
   strong:
@@ -174,6 +174,18 @@ const PHP: Lang = {
       cls: 'sql',
       pattern: /->\s*(?:query|exec|real_query|multi_query|prepare)\s*\(/,
       name: 'query',
+      arg: 0,
+    },
+    {
+      cls: 'sql',
+      pattern: /\bDB::(?:select|statement|unprepared)\s*\(|->\s*(?:whereRaw|orderByRaw|selectRaw|executeQuery|executeStatement)\s*\(/,
+      name: 'framework raw SQL',
+      arg: 0,
+    },
+    {
+      cls: 'ssrf',
+      pattern: /\bHttp::(?:get|post|put|delete)\s*\(|->\s*(?:request|get|post|put|delete)\s*\(/,
+      name: 'framework HTTP request',
       arg: 0,
     },
     {
@@ -292,7 +304,7 @@ const PY: Lang = {
     {
       cls: 'ssrf',
       pattern:
-        /\brequests\.(?:get|post|put|delete|head|patch)\s*\(|\burlopen\s*\(|\bhttpx\.(?:get|post|put|delete)\s*\(/,
+        /\brequests\.(?:get|post|put|delete|head|patch)\s*\(|\burlopen\s*\(|\bhttpx\.(?:get|post|put|delete)\s*\(|\b(?:aiohttp\.ClientSession|ClientSession|session|client)\.(?:get|post|put|delete|request)\s*\(/,
       name: 'requests.get',
       arg: 0,
     },
