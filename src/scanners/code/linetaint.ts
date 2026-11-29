@@ -178,7 +178,8 @@ const PHP: Lang = {
     },
     {
       cls: 'sql',
-      pattern: /\bDB::(?:select|statement|unprepared)\s*\(|->\s*(?:whereRaw|orderByRaw|selectRaw|executeQuery|executeStatement)\s*\(/,
+      pattern:
+        /\bDB::(?:select|statement|unprepared)\s*\(|->\s*(?:whereRaw|orderByRaw|selectRaw|executeQuery|executeStatement)\s*\(/,
       name: 'framework raw SQL',
       arg: 0,
     },
