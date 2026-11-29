@@ -39,6 +39,33 @@ describe('pinned corpus evaluation', () => {
     ]);
   });
 
+  it('scores AST taint findings by taint class when category is generic', () => {
+    const unit: CorpusUnit = {
+      id: 'juice-shop:nosql-filter',
+      app: 'juice-shop',
+      file: 'routes/updateProductReviews.ts',
+      line: 18,
+      label: 'vulnerable',
+      accepts: ['injection'],
+      family: 'injection',
+      provenance: 'Request-derived MongoDB filter',
+    };
+    const result = evaluateCorpus(
+      [unit],
+      [
+        {
+          rule: 'CODE-TAINT-007',
+          target: unit.file,
+          line: 18,
+          cwe: [],
+          category: 'taint-analysis',
+          taintClass: 'nosql',
+        },
+      ],
+    );
+    expect(result.report.overall.truePositives).toBe(1);
+  });
+
   it('keeps prompt injection unevaluated and manually reviewed safe variants out of the vulnerable set', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'kinga-corpus-'));
     roots.push(root);
