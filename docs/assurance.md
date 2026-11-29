@@ -1,8 +1,9 @@
 # Assurance module
 
 Kinga's assurance module adds CycloneDX 1.5 SBOM generation, OSV dependency checks, DNS/email
-posture checks, JavaScript bundle indicators, OpenAPI/Swagger contract auditing, Git history secret
-inspection, compliance mapping, scan comparison and optional local-only advisor rephrasing.
+posture checks, authorised subdomain and TCP-port reconnaissance, JavaScript bundle indicators,
+OpenAPI/Swagger contract auditing, Git history secret inspection, compliance mapping, scan
+comparison and optional local-only advisor rephrasing.
 
 ## Commands
 
@@ -10,6 +11,7 @@ inspection, compliance mapping, scan comparison and optional local-only advisor 
 - `kinga assurance osv <bom.json> [--offline|--refresh] [cache.json]`: check exact SBOM package
   versions against OSV. Network use is explicit; offline mode reads the local cache only.
 - `kinga assurance dns <domain>`: inspect MX, SPF, DMARC, common DKIM selectors and common subdomain CNAME signals.
+- `kinga assurance recon <domain> --authorized [--allow-private-network]`: resolve a 12-label subdomain wordlist and check 15 common TCP ports on the authorised domain. Private/LAN targets additionally require `--allow-private-network`.
 - `kinga assurance js <asset.js>`: inspect a local JavaScript bundle for token-shaped values and
   source-map references. Values are not printed.
 - `kinga assurance api <openapi.json> [output.json]`: statically audit OpenAPI 3.0/3.1 and Swagger
@@ -31,8 +33,12 @@ pinned Python requirements, Go modules, Cargo.lock, Gemfile.lock, composer.lock,
 NuGet packages.lock.json/packages.config. Unknown formats are skipped rather than guessed. OSV
 queries use exact versions from CycloneDX package URLs; unknown formats are not claimed as covered.
 
-DNS checks are passive. DKIM lookup checks common selectors only. Unresolved CNAME targets are
+DNS posture checks are passive. DKIM lookup checks common selectors only. Unresolved CNAME targets are
 takeover signals, not proof of claimability; no provider claim or exploit attempt is performed.
+Recon requires explicit `--authorized` confirmation, pins the validated DNS address before TCP
+connections, uses a small fixed port and subdomain list, and sends no service payloads. TCP banners
+are collected only when a service volunteers one; open ports may have no banner. It is not a full
+port scan or exhaustive subdomain enumeration.
 JavaScript analysis is bounded pattern inspection, not full deobfuscation or secret validation. The JavaScript/TypeScript taint pass is AST-based, interprocedural and cross-file for resolvable relative imports, but remains heuristic and does not prove exploitability. PHP/Python taint tracking is line-oriented and single-file. Git history scanning examines bounded added-line patches from reachable local commits, does not fetch remotes or validate tokens, and may miss secrets that do not match its patterns. API contract auditing is static JSON analysis; optional API probes request GET operations only and require explicit authorization. GraphQL checks send one read-only introspection query and require explicit authorization. Review-only remediation previews never modify source files. The separate `kinga fix --apply` command supports a narrow set of mechanical edits; it refuses dirty Git worktrees, checks project path containment, creates backups outside Git, and verifies the result with a re-scan.
 
 Compliance mappings are indicative evidence pointers, not audit conclusions, certifications or legal
