@@ -65,4 +65,3 @@ describe('atomic safe output writes', () => {
     expect(['one', 'two']).toContain(await readFile(file, 'utf8'));
   });
 });
-ÛMº×]½O]9×vï¹ã
