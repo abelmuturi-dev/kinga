@@ -106,6 +106,32 @@ describe('code scan', () => {
     );
   });
 
+  it('uses Python AST analysis for tainted SQL, shell and HTML sinks', async () => {
+    await put(
+      'src/handler.py',
+      [
+        'import os',
+        'import subprocess',
+        'from flask import request',
+        'from markupsafe import Markup, escape',
+        'def handler():',
+        '    value = request.args.get("name")',
+        '    query = f"SELECT * FROM users WHERE name = \'{value}\'"',
+        '    cursor.execute(query)',
+        '    os.system(value)',
+        '    subprocess.run(value, shell=False)',
+        '    Markup(value)',
+        '    Markup(escape(value))',
+      ].join('\\n'),
+    );
+    const r = await run();
+    const flows = r.findings.filter((finding) => finding.target === 'src/handler.py' && finding.category === 'taint-analysis');
+    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-002')).toBe(true);
+    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-001')).toBe(true);
+    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-003')).toBe(false);
+    expect(flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST'))).toBe(true);
+  });
+
   it('flags Python exec() but skips test files', async () => {
     await put('a.py', 'exec(code_from_user)\n');
     await put('tests/test_a.py', 'exec(code_from_user)\n');
