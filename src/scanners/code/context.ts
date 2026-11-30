@@ -93,6 +93,7 @@ export function contextualizeCodeFindings(
 ): RawFinding[] {
   const project = [...sources.values()].join('\n');
   const render = renderDeployment(paths, project);
+  const projectRoutes = [...sources.values()].flatMap((text) => routeWindows(text.split(/\\r?\\n/)));
   const result: RawFinding[] = [];
 
   for (const finding of findings) {
@@ -123,7 +124,7 @@ export function contextualizeCodeFindings(
 
     if (finding.rule === 'CODE-AUT-003' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
-      const routes = routeWindows(lines);
+      const routes = projectRoutes;
       const exemptBearer = routes.some(
         (route) =>
           /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text),
