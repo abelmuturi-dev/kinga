@@ -245,14 +245,21 @@ export const CODE_RULES: CodeRule[] = [
   {
     id: 'CODE-CRY-005',
     kb: 'password-storage',
-    title: 'Password handled with a fast hash or stored in clear text',
+    title: 'Fast hash applied directly to a password value',
     severity: 'high',
     confidence: 'medium',
     domain: 'code',
     category: 'cryptography',
     pattern:
-      /(?:password\w*\s*[:=]\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
+      /(?:\b(?:password|password_hash|hashed_password)\s*[:=]\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
     appliesTo: anyCode,
+    accept: (line) => {
+      const rhs = line.split(/=(?!=)/).slice(1).join('=');
+      if (/\b(?:session(?:_id|_key)?|password_hash|hashed_password|stored_hash|existing_hash)\b/i.test(rhs))
+        return false;
+      return /\bpassword\b|request\.(?:form|values|json)\b[^\n]*password|\$_(?:POST|GET|REQUEST)\[[^\]]*pass/i.test(rhs) ||
+        /\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[/i.test(line);
+    },
   },
   {
     id: 'CODE-CRY-006',
@@ -336,6 +343,12 @@ export const CODE_RULES: CodeRule[] = [
       !/(?:_env|Env|ENV)\b\s*[:=]/.test(line) &&
       !/^\s*(\/\/|#|\*)/.test(line) &&
       !/^[A-Z][A-Z0-9_]+$/.test(m[2] ?? '') &&
+      !/^(?:[a-z]+_)+(?:key|token|label|name|id|type|field)$/i.test(m[2] ?? '') &&
+      (m[2] ?? '').length >= 12 &&
+      new Set(m[2] ?? '').size >= 8 &&
+      /[0-9]/.test(m[2] ?? '') &&
+      /[a-z]/.test(m[2] ?? '') &&
+      /[A-Z]/.test(m[2] ?? '') &&
       !/(?:type|typeof|interface|label|placeholder|description|name)\s*[:=]/i.test(line),
   },
   {
