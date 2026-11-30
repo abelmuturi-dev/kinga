@@ -77,6 +77,10 @@ export function renderMarkdown(result: ScanResult): string {
     );
     out.push(`- **Where:** \`${where(f)}\``);
     out.push(`- **Evidence:** ${f.evidence.replace(/`/g, "'")}`);
+    if (f.analysisPath) out.push(`- **Analysis path:** ${f.analysisPath}`);
+    if (f.sourceContext) {
+      out.push('', '**Source context:**', '', ...f.sourceContext.lines.map((line, i) => `\`${f.sourceContext!.startLine + i}\` ${line}`), '');
+    }
     if (f.cwe.length + f.owasp.length > 0)
       out.push(`- **Standards:** ${[...f.cwe, ...f.owasp].join(', ')}`);
     out.push('', `**Fix:** ${f.advice.summary}`, '', f.advice.why, '');
