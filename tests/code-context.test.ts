@@ -57,21 +57,27 @@ describe('code finding context', () => {
   });
 
   it('reports global CSRF disablement separately from bearer-authenticated API routes', () => {
-    const config = [
-      'WTF_CSRF_ENABLED = False',
-      '',
+    const config = 'WTF_CSRF_ENABLED = False';
+    const routes = [
       "@app.route('/submit', methods=['POST'])",
       'def submit_form():',
       '    return save_form()',
       '',
       '@csrf.exempt',
+      '@require_admin_token',
       "@app.route('/admin/api', methods=['POST'])",
       'def admin_api():',
-      "    token = request.headers.get('Authorization')",
-      '    return update_admin(token)',
+      '    return update_admin()',
     ].join('\n');
     const raw = finding('CODE-AUT-003', 'config.py', 1);
-    const result = contextualizeCodeFindings([raw], new Map([['config.py', config]]), ['config.py']);
+    const result = contextualizeCodeFindings(
+      [raw],
+      new Map([
+        ['config.py', config],
+        ['routes.py', routes],
+      ]),
+      ['config.py', 'routes.py'],
+    );
     expect(result).toHaveLength(1);
     expect(result[0]?.severity).toBe('high');
     expect(result[0]?.facts?.['csrfBrowserMutationRoutes']).toBe(1);
