@@ -92,6 +92,18 @@ describe('code finding context', () => {
     expect(result).toHaveLength(0);
   });
 
+  it('does not report a DOM sink populated only from a static constant', () => {
+    const source = [
+      "const markup = '<p>static content</p>';",
+      'element.innerHTML = markup',
+    ].join('\\n');
+    const result = contextualizeCodeFindings(
+      [finding('CODE-XSS-001', 'app.js', 2)],
+      new Map([['app.js', source]]),
+      ['app.js'],
+    );
+    expect(result).toHaveLength(0);
+  });
   it('downgrades an unresolved esc helper instead of claiming a confirmed XSS', () => {
     const source = 'element.innerHTML = esc(user_name)';
     const result = contextualizeCodeFindings(
