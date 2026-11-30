@@ -92,9 +92,12 @@ export function contextualizeCodeFindings(
   sources: ReadonlyMap<string, string>,
   paths: readonly string[],
 ): RawFinding[] {
-  const project = [...sources.values()].join('\n');
-  const render = renderDeployment(paths, project);
-  const projectRoutes = [...sources.values()].flatMap((text) => routeWindows(text.split(/\r?\n/)));
+  const projectSources = [...sources.entries()].filter(
+    ([file]) => !/(^|\\/)(tests?|docs?|examples?|fixtures?|samples?)\\//i.test(file),
+  );
+  const project = projectSources.map(([, text]) => text).join('\n');
+  const render = renderDeployment(paths.filter((file) => !/(^|\\/)(tests?|docs?|examples?|fixtures?|samples?)\\//i.test(file)), project);
+  const projectRoutes = projectSources.flatMap(([, text]) => routeWindows(text.split(/\r?\n/)));
   const result: RawFinding[] = [];
   const augmented = [...findings];
   for (const [file, source] of sources) {
