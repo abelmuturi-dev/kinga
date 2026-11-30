@@ -14,6 +14,7 @@ import { configFindings } from './config.js';
 import { CODE_RULES, type CodeRule } from './rules.js';
 import { analyseLineTaint } from './linetaint.js';
 import { analyseTaintProject } from './taint.js';
+import { contextualizeCodeFindings } from './context.js';
 
 export interface CodeScanOptions {
   maxFileBytes: number;
@@ -255,6 +256,12 @@ export async function runCodeScan(
   // Project-level: secret files, Docker, Kubernetes, Terraform, CI.
   findings.push(...(await secretFileFindings(index, run, env)));
   findings.push(...(await configFindings(index)));
+  const contextual = contextualizeCodeFindings(
+    findings,
+    sourceByPath,
+    inventory.files.map((file) => file.path),
+  );
+  findings.splice(0, findings.length, ...contextual);
 
   // Attach a small, redacted source window to make every code candidate reviewable.
   // Do not include raw source values in reports: redact credentials before storing context.
