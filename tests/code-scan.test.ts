@@ -227,6 +227,28 @@ describe('code scan', () => {
     expect(expiredSummary?.kind === 'project' && expiredSummary.notes.join(' ')).toContain('Expired suppression ignored');
   });
 
+  it('loads reviewer feedback and displays it without claiming scanner verification', async () => {
+    await put('src/a.js', `db.query('SELECT * FROM users WHERE id = ' + req.query.id);\\n`);
+    await put(
+      '.kinga/feedback.json',
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            rule: 'CODE-INJ-002',
+            target: 'src/a.js',
+            status: 'not-exploitable',
+            reason: 'Query uses a validated numeric identifier in this branch',
+            updatedAt: '2026-12-01T00:00:00.000Z',
+          },
+        ],
+      }),
+    );
+    const r = await run();
+    const finding = r.findings.find((item) => item.rule === 'CODE-INJ-002');
+    expect(finding?.feedback?.status).toBe('not-exploitable');
+    expect(finding?.verified).toBe(false);
+  });
   it('produces correlated insights', async () => {
     await put(
       'src/a.js',
