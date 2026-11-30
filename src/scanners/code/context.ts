@@ -38,8 +38,25 @@ function isSafeEscaper(line: string, source: string): boolean {
   const aliases = [...source.matchAll(/import\s+\{\s*escape\s+as\s+(\w+)\s*\}\s+from\s+['"]escape-html['"]/g)].map((m) => m[1]);
   const pyAlias = source.match(/from\s+markupsafe\s+import\s+escape\s+as\s+(\w+)/)?.[1];
   const names = [...aliases, ...(pyAlias ? [pyAlias] : []), 'escape'];
-  return names.some((name) => new RegExp('\\b' + name + '\\s*\\(').test(line)) &&
-    /(?:markupsafe|escape-html|from\s+html\s+import\s+escape)/i.test(source);
+  if (
+    names.some((name) => new RegExp('\\b' + name + '\\s*\\(').test(line)) &&
+    /(?:markupsafe|escape-html|from\s+html\s+import\s+escape)/i.test(source)
+  )
+    return true;
+  const helper = line.match(/\b(esc|escape|escapeHTML)\s*\(/i)?.[1];
+  if (!helper) return false;
+  const declaration = source.match(
+    new RegExp(
+      '(?:function\\s+' + helper + '\\s*\\([^)]*\\)|(?:const|let|var)\\s+' + helper + '\\s*=)[\\s\\S]{0,600}',
+      'i',
+    ),
+  )?.[0];
+  return Boolean(
+    declaration &&
+      /(?:markupsafe\.escape|html\.escape|DOMPurify\.sanitize|sanitizeHtml|escapeHtml)\s*\(/i.test(
+        declaration,
+      ),
+  );
 }
 
 function redirectGuarded(lines: string[], sinkLine: number, source: string): boolean {
