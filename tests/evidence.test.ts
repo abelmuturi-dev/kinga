@@ -9,7 +9,8 @@ describe('finding evidence levels', () => {
     expect(
       evidenceLevelOf({
         verified: false,
-        analysisPath: 'Single-file variable taint trace; text-based and without control-flow analysis.',
+        analysisPath:
+          'Single-file variable taint trace; text-based and without control-flow analysis.',
       }),
     ).toBe('heuristic-flow');
     expect(
