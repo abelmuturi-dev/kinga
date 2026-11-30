@@ -1,5 +1,9 @@
 # Taint analysis
 
+## Parser and evidence coverage
+
+JavaScript/TypeScript use the TypeScript AST frontend. Syntax diagnostics are now surfaced as project coverage notes; a malformed file is not silently represented as fully analysed. AST traces remain heuristic: branch-sensitive validation, complete alias analysis and dynamic framework behavior are not established. PHP, Python, Java, Go, C# and Ruby continue to use the line-oriented, single-file heuristic pass and must not be described as parser-backed or full data-flow analysis.
+
 Kinga follows untrusted input to dangerous operations (command and code execution, SQL, XSS, file
 paths, SSRF, redirects, NoSQL filters).
 
