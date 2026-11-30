@@ -65,6 +65,12 @@ function redirectGuarded(lines: string[], sinkLine: number): boolean {
   return false;
 }
 
+function hasProductionCookieOverride(project: string, key: string): boolean {
+  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\function isDevelopmentOnlyDebug(source: string, project: string): boolean {');
+  return new RegExp('class\\\\s+ProductionConfig\\\\b[\\\\s\\\\S]{0,1600}?' + escaped + '\\\\s*=\\\\s*True').test(project) &&
+    /from_object\\\\s*\\\\([^)]*ProductionConfig|FLASK_CONFIG[^\\\\n]*production/i.test(project);
+}
+
 function isDevelopmentOnlyDebug(source: string, project: string): boolean {
   const devClass = /class\s+DevelopmentConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*True/.test(source);
   const productionOff = /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(project);
@@ -90,8 +96,38 @@ export function contextualizeCodeFindings(
   const render = renderDeployment(paths, project);
   const projectRoutes = [...sources.values()].flatMap((text) => routeWindows(text.split(/\r?\n/)));
   const result: RawFinding[] = [];
+  const augmented = [...findings];
+  for (const [file, source] of sources) {
+    if (!/\\.py$/i.test(file) || /(^|\\/)(tests?|docs?|examples?|fixtures?)\\//i.test(file)) continue;
+    const lines = source.split(/\\r?\\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const current = lines[i] ?? '';
+      const match = current.match(/^(\\s*)except(?:\\s+[^:]+)?\\s*:\\s*$/);
+      if (!match) continue;
+      let next = i + 1;
+      while (next < lines.length && /^\\s*(?:#.*)?$/.test(lines[next] ?? '')) next++;
+      const candidate = lines[next] ?? '';
+      if (!/^\\s*pass\\s*(?:#.*)?$/.test(candidate) || candidate.match(/^\\s*/)?.[0].length! <= match[1]!.length) continue;
+      if (augmented.some((finding) => finding.rule === 'CODE-ERR-001' && finding.target === file && finding.line === i + 1)) continue;
+      augmented.push({
+        rule: 'CODE-ERR-001',
+        kb: 'empty-catch',
+        title: 'Empty exception handler hides errors',
+        severity: 'low',
+        confidence: 'low',
+        domain: 'code',
+        category: 'error-handling',
+        target: file,
+        line: i + 1,
+        evidence: current.trim(),
+        verified: false,
+        verification: 'An except block contains only pass; inspect whether ignoring this exception is intentional.',
+        analysisPath: 'Python block-aware exception-handler check.',
+      });
+    }
+  }
 
-  for (const finding of findings) {
+  for (const finding of augmented) {
     const source = sources.get(finding.target);
     const lines = source?.split(/\r?\n/) ?? [];
     if (source && finding.line !== undefined) {
@@ -157,6 +193,17 @@ export function contextualizeCodeFindings(
       finding.title = 'Request-derived value reaches a redirect; external-target validation needs review';
       finding.verification =
         'Kinga did not find a clear same-value allowlist guard that rejects invalid targets before this redirect. Test https://attacker.example, //attacker.example, backslash variants and encoded separators; verify the redirect remains same-origin.';
+    }
+
+    if (finding.rule === 'CODE-AUT-001' && source && finding.line !== undefined) {
+      const line = lines[finding.line - 1] ?? '';
+      const key = line.match(/(SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)/)?.[1];
+      if (key && /(?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)\\s*=\\s*False/.test(line) && hasProductionCookieOverride(project, key)) {
+        finding.severity = 'info';
+        finding.confidence = 'low';
+        finding.title = 'Cookie security flag disabled in development configuration only';
+        finding.verification = 'A ProductionConfig override enables this cookie flag and the project appears to select it for production. Confirm the deployed app actually loads that class and inspect the live Set-Cookie header.';
+      }
     }
 
     if (finding.rule === 'CODE-DBG-001' && source && isDevelopmentOnlyDebug(source, project)) {
