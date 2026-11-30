@@ -24,9 +24,7 @@ paths, SSRF, redirects, NoSQL filters).
   framework sources and dangerous sinks. These adapters are an initial data-flow layer, not
   language-native AST/control-flow analysis; they do not model branches, aliases, callbacks,
   complex object properties, framework dependency injection or cross-file flows.
-- Sanitizers are sink-specific: HTML escaping is considered only for XSS, shell quoting only for
-  command execution, safe-filename helpers only for path sinks, and SQL escaping only when the
-  escaped value is used inside a quoted SQL literal. Numeric coercions are treated as scalar
+- Sanitizers are sink-specific: JavaScript/TypeScript tracks recognised HTML encoders (`DOMPurify.sanitize`, `he.encode`, `_.escape`) through local aliases and trusts them only at HTML sinks; Python recognises `html.escape`/`markupsafe.escape` only for HTML sinks, `shlex.quote` only for shell sinks, and `secure_filename` only for path sinks. Shell quoting is never treated as HTML or SQL escaping. A conditional path that can reintroduce the raw value remains tainted. Numeric coercions are treated as scalar
   conversions. An arbitrary tagged template is
   not assumed to parameterise SQL; only the explicit `Prisma.sql` tag is currently trusted.
 - PHP/Python validation checks are not assumed to protect a later sink because this pass cannot
