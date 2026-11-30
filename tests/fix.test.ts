@@ -65,7 +65,9 @@ describe('fixers', () => {
     const facts = { package: 'lodash', fixedIn: '4.17.21', ecosystem: 'npm' };
     const e = proposeEdit({ rule: 'DEP-VUL-001', file: 'package.json', text: pkg, facts });
     expect(e?.line).toBe(3);
-    expect(e?.assumptions).toContain('The selected fixed version is compatible with the application.');
+    expect(e?.assumptions).toContain(
+      'The selected fixed version is compatible with the application.',
+    );
     expect(e?.after).toBe('    "lodash": "^4.17.21",');
     expect(e?.followUp).toContain('lockfile');
     expect(
