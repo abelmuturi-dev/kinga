@@ -27,7 +27,10 @@ export function inspectParserCoverage(inputs: readonly ParserInput[]): string[] 
       true,
       scriptKind(input.path),
     );
-    const count = source.parseDiagnostics.length;
+    const diagnostics = (
+      source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }
+    ).parseDiagnostics;
+    const count = diagnostics.length;
     if (count > 0) {
       notes.push(
         `Parser coverage incomplete for ${input.path}: TypeScript parser reported ${count} syntax diagnostic(s); AST analysis may be partial.`,
