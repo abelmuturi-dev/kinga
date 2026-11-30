@@ -24,6 +24,8 @@ export interface LineEdit {
   before: string;
   after: string;
   explanation: string;
+  /** Preconditions a reviewer must check before accepting the proposed patch. */
+  assumptions?: string[];
   /** What a human should still do after the edit (for example re-run the installer). */
   followUp?: string;
 }
@@ -67,6 +69,10 @@ function replaceOnLine(
     before: original + eolOf(raw),
     after: updated + eolOf(raw),
     explanation,
+    assumptions: [
+      'The matched line is part of the active configuration or execution path.',
+      'The replacement preserves the intended application behavior and is covered by project tests.',
+    ],
   };
 }
 
@@ -101,6 +107,7 @@ const noopener: Fixer = (ctx, lines) => {
     after: updatedLine + eolOf(raw),
     explanation:
       'Adds the noopener relationship to a target=_blank link so the opened page cannot control the opener window.',
+    assumptions: ['The link is intended to open a separate browsing context.', 'The existing link behavior does not depend on window.opener.'],
   };
 };
 
@@ -189,6 +196,7 @@ const dependencyBump: Fixer = (ctx, lines) => {
         before: raw,
         after: `${m[1] ?? ''}${m[2] ?? ''}${fixed}${m[4] ?? ''}${eolOf(raw)}`,
         explanation: `Raises ${pkg} from ${m[3] ?? ''} to ${fixed}, the first release without the reported vulnerability.`,
+        assumptions: ['The advisory applies to the resolved package and this is the intended direct dependency declaration.', 'The selected fixed version is compatible with the application.'],
         followUp:
           'Run your package manager (for example `npm install`) to refresh the lockfile, then run the tests.',
       };
@@ -206,6 +214,7 @@ const dependencyBump: Fixer = (ctx, lines) => {
         before: raw,
         after: `${m[1] ?? ''}${fixed}${m[3] ?? ''}${eolOf(raw)}`,
         explanation: `Raises ${pkg} from ${m[2] ?? ''} to ${fixed}, the first release without the reported vulnerability.`,
+        assumptions: ['The advisory applies to the resolved package and this is the active requirements file.', 'The selected fixed version is compatible with the application.'],
         followUp:
           'Reinstall the requirements and run the tests; check the changelog for breaking changes.',
       };
