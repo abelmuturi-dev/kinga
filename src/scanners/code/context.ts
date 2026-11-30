@@ -145,6 +145,12 @@ export function contextualizeCodeFindings(
     if (finding.rule === 'CODE-XSS-001' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
       if (isSafeEscaper(line, source)) continue;
+      const staticValue = line.match(/(?:innerHTML|outerHTML)\\s*=\\s*([A-Za-z_$][\\w$]*)/i)?.[1];
+      if (
+        staticValue &&
+        new RegExp('\\\\bconst\\\\s+' + staticValue + '\\\\s*=\\\\s*([\\\x27\\\x22\\\x60])[^$]*?\\\\1').test(source)
+      )
+        continue;
       if (/\b(?:esc|escape|escapeHTML)\s*\(/i.test(line)) {
         finding.title = 'HTML sink uses a helper whose escaping must be verified';
         finding.severity = 'low';
