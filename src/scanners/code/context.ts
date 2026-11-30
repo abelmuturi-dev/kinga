@@ -13,12 +13,30 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
     if (/^\s*@\w[\w.]*\.(?:route|get|post|put|patch|delete|options)\b/.test(lines[i] ?? ''))
       starts.push(i);
   }
+  const decoratorStart = (routeIndex: number): number => {
+    let index = routeIndex;
+    while (index > 0 && /^\s*@/.test(lines[index - 1] ?? '')) index--;
+    return index;
+  };
   return starts.map((start, index) => {
+    const firstDecorator = decoratorStart(start);
     const defIndex = lines.findIndex((line, i) => i >= start && /^\s*def\s+\w+/.test(line));
+    const nextRoute = starts[index + 1];
+    const nextRouteDecorator = nextRoute === undefined ? -1 : decoratorStart(nextRoute);
     const nextFunction = lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\s+\w+/.test(line));
-    const end = defIndex < 0 ? (starts[index + 1] ?? Math.min(lines.length, start + 100)) : nextFunction < 0 ? lines.length : nextFunction;
-    const block = lines.slice(Math.max(0, start - 4), end);
-    return { decorator: lines.slice(Math.max(0, start - 4), start + 1).join('\n'), text: block.join('\n') };
+    const end =
+      nextRouteDecorator >= 0
+        ? nextRouteDecorator
+        : defIndex < 0
+          ? Math.min(lines.length, start + 100)
+          : nextFunction < 0
+            ? lines.length
+            : nextFunction;
+    const block = lines.slice(firstDecorator, end);
+    return {
+      decorator: lines.slice(firstDecorator, start + 1).join('\n'),
+      text: block.join('\n'),
+    };
   });
 }
 
