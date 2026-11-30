@@ -208,8 +208,11 @@ export async function fixCommand(args: string[], ctx: Context): Promise<number> 
   ctx.print(
     `${planned.length} automatic fix(es) in ${byFile.size} file(s). ${manual + unmatched} other finding(s) need a manual fix.`,
   );
-  for (const p of planned)
+  for (const p of planned) {
     ctx.print(ctx.style.dim(`  ${p.file}:${p.edit.line}  ${p.edit.rule}  ${p.edit.explanation}`));
+    for (const assumption of p.edit.assumptions ?? [])
+      ctx.print(ctx.style.dim(`    Check: ${assumption}`));
+  }
   const followUps = [
     ...new Set(planned.map((p) => p.edit.followUp).filter((x): x is string => Boolean(x))),
   ];
