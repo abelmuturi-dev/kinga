@@ -11,7 +11,10 @@ function lineWindow(
   return { startLine, endLine, lines: lines.slice(startLine - 1, endLine) };
 }
 
-function routeWindows(lines: string[]): Array<{ text: string; decorator: string }> {
+function routeWindows(
+  lines: string[],
+  file: string,
+): Array<{ text: string; decorator: string; file: string; startLine: number; decoratorStartLine: number }> {
   const starts: number[] = [];
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*@\w[\w.]*\.(?:route|get|post|put|patch|delete|options)\b/.test(lines[i] ?? ''))
@@ -42,6 +45,9 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
     return {
       decorator: lines.slice(firstDecorator, start + 1).join('\n'),
       text: block.join('\n'),
+      file,
+      startLine: start + 1,
+      decoratorStartLine: firstDecorator + 1,
     };
   });
 }
@@ -211,7 +217,9 @@ export function contextualizeCodeFindings(
     paths.filter((file) => !/(^|\/)(tests?|docs?|examples?|fixtures?|samples?)\//i.test(file)),
     project,
   );
-  const projectRoutes = projectSources.flatMap(([, text]) => routeWindows(text.split(/\r?\n/)));
+  const projectRoutes = projectSources.flatMap(([file, text]) =>
+    routeWindows(text.split(/\r?\n/), file),
+  );
   const result: RawFinding[] = [];
   const augmented = [...findings];
   for (const [file, source] of sources) {
@@ -300,12 +308,21 @@ export function contextualizeCodeFindings(
     if (finding.rule === 'CODE-AUT-003' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
       const routes = projectRoutes;
-      const exemptBearer = routes.some(
+      const exemptRoute = routes.find(
         (route) =>
-          /csrf_exempt|csrf\.exempt/.test(route.decorator) &&
-          hasBearerAuthentication(route.text, project),
+          route.file === finding.target &&
+          finding.line! >= route.decoratorStartLine &&
+          finding.line! <= route.startLine &&
+          /csrf_exempt|csrf\.exempt/.test(route.decorator),
       );
-      if (/csrf_exempt|csrf\.exempt/.test(line) && exemptBearer) continue;
+      if (exemptRoute && hasBearerAuthentication(exemptRoute.text, project)) continue;
+      if (/csrf_exempt|csrf\.exempt/.test(line)) {
+        finding.title = 'CSRF exemption applied to a route without verified bearer authentication';
+        finding.severity = 'medium';
+        finding.confidence = 'low';
+        finding.verification =
+          'This route is exempt from CSRF checks, but Kinga could not verify that it requires a non-cookie bearer token. Confirm the route rejects requests without a valid Authorization: Bearer credential.';
+      }
 
       if (/WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False/.test(line)) {
         const browserMutations = routes.filter(
