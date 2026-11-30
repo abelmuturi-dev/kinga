@@ -124,6 +124,7 @@ describe('code finding context', () => {
 
   it('recognises a same-value safe redirect guard before the sink', () => {
     const source = [
+      'from django.utils.http import url_has_allowed_host_and_scheme',
       'def login():',
       "    target = request.args.get('next')",
       '    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.host}):',
@@ -131,7 +132,7 @@ describe('code finding context', () => {
       '    return redirect(target)',
     ].join('\n');
     const result = contextualizeCodeFindings(
-      [finding('CODE-TAINT-006', 'login.py', 5)],
+      [finding('CODE-TAINT-006', 'login.py', 6)],
       new Map([['login.py', source]]),
       ['login.py'],
     );
