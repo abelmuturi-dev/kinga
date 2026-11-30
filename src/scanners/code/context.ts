@@ -42,25 +42,27 @@ function isSafeEscaper(line: string, source: string): boolean {
     /(?:markupsafe|escape-html|from\s+html\s+import\s+escape)/i.test(source);
 }
 
-function redirectGuarded(lines: string[], sinkLine: number): boolean {
+function redirectGuarded(lines: string[], sinkLine: number, source: string): boolean {
   const sink = lines[sinkLine - 1] ?? '';
-  const variable = sink.match(/(?:redirect|res\.redirect|location\.assign|location\.replace)\s*\(\s*([\w.]+)/i)?.[1];
+  const variable = sink.match(/(?:redirect|res\\.redirect|location\\.assign|location\\.replace)\\s*\\(\\s*([\\w.]+)/i)?.[1];
   if (!variable) return false;
   const start = Math.max(0, sinkLine - 35);
   const before = lines.slice(start, sinkLine - 1);
-  const same = variable.replace(/^.*\./, '');
-  const check = new RegExp(
-    'if\\s+not\\s+(?:url_has_allowed_host_and_scheme|is_safe_url)\\s*\\(\\s*' +
-      same +
-      '\\b',
-    'i',
-  );
+  const same = variable.replace(/^.*\\./, '');
+  const safeHelper = new RegExp('if\\\\s+not\\\\s+(url_has_allowed_host_and_scheme|is_safe_url)\\\\s*\\\\(\\\\s*' + same + '\\\\b', 'i');
   for (let i = before.length - 1; i >= 0; i--) {
-    if (!check.test(before[i] ?? '')) continue;
-    const rejection = before.slice(i + 1, Math.min(before.length, i + 6)).some((line) =>
-      /\b(return|abort|raise|redirect)\b/.test(line),
-    );
-    if (rejection) return true;
+    const guard = before[i] ?? '';
+    const helper = guard.match(safeHelper)?.[1];
+    const imported = helper && new RegExp('from\\\\s+django\\\\.utils\\\\.http\\\\s+import[^\\\\n]*\\\\b' + helper + '\\\\b').test(source);
+    const noWildcard = !/allowed_hosts\\\\s*=\\\\s*[\\[{]\\s*['\\\"]\\*['\\\"]/.test(guard);
+    const rejection = before.slice(i + 1, Math.min(before.length, i + 6)).some((line) => /\\b(return|abort|raise|redirect)\\b/.test(line));
+    if (imported && noWildcard && rejection) return true;
+    if (!guard.includes(same)) continue;
+    const relativeOnly =
+      /not\\s+\\w+\\.startswith\\(\\s*['\\\"]\\/['\\\"]\\s*\\)/i.test(guard) &&
+      /startswith\\(\\s*['\\\"]\\/\\/['\\\"]\\s*\\)/i.test(guard) &&
+      /['\\\"]\\\\\\\\['\\\"]\\s+in\\s+\\w+/i.test(guard);
+    if (relativeOnly && rejection) return true;
   }
   return false;
 }
@@ -200,7 +202,7 @@ export function contextualizeCodeFindings(
     }
 
     if (finding.rule === 'CODE-TAINT-006' && source && finding.line !== undefined) {
-      if (redirectGuarded(lines, finding.line)) continue;
+      if (redirectGuarded(lines, finding.line, source)) continue;
       finding.severity = 'medium';
       finding.confidence = 'low';
       finding.title = 'Request-derived value reaches a redirect; external-target validation needs review';
