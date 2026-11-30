@@ -17,6 +17,7 @@ import { analyseLineTaint } from './linetaint.js';
 import { analyseTaintProject } from './taint.js';
 import { contextualizeCodeFindings } from './context.js';
 import { inspectParserCoverage } from './parser-status.js';
+import { evidenceLevelOf } from '../../core/evidence.js';
 
 export interface CodeScanOptions {
   maxFileBytes: number;
@@ -354,6 +355,8 @@ export async function runCodeScan(
     );
     if (entry) finding.feedback = entry.feedback;
   }
+
+  for (const finding of findings) finding.evidenceLevel ??= evidenceLevelOf(finding);
 
   return {
     findings,
