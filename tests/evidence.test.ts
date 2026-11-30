@@ -3,9 +3,9 @@ import { evidenceLevelOf, EVIDENCE_LEVEL_LABELS } from '../src/core/evidence.js'
 
 describe('finding evidence levels', () => {
   it('distinguishes pattern matches from heuristic and AST data-flow traces', () => {
-    expect(
-      evidenceLevelOf({ verified: false, analysisPath: 'Line-based rule match.' }),
-    ).toBe('pattern');
+    expect(evidenceLevelOf({ verified: false, analysisPath: 'Line-based rule match.' })).toBe(
+      'pattern',
+    );
     expect(
       evidenceLevelOf({
         verified: false,
