@@ -5,6 +5,7 @@ import { safeGitArgs, safeGitEnv } from '../../project/git.js';
 import { RepoIndex } from '../../repo/index.js';
 import { languageOf } from '../../repo/languages.js';
 import { readTextFile } from '../../repo/read.js';
+import { readFileSafe } from '../../platform/safefs.js';
 import { isTestFile } from '../../repo/tests-map.js';
 import { findSecretTokens, redact } from '../../security/redact.js';
 import { mapLimit } from '../../util/concurrency.js';
@@ -29,7 +30,8 @@ async function loadFindingFeedback(
   maxBytes: number,
 ): Promise<{ entries: Array<{ rule: string; target: string; line?: number; feedback: FindingFeedback }>; note?: string }> {
   try {
-    const raw = (await readTextFile(root, '.kinga/feedback.json', { maxBytes })).text;
+    const raw = await readFileSafe(root, '.kinga/feedback.json', maxBytes);
+    if (raw === null) return { entries: [] };
     const parsed: unknown = JSON.parse(raw);
     if (
       typeof parsed !== 'object' ||
