@@ -1,6 +1,7 @@
 import type { Finding, ScanResult, Severity } from '../core/types.js';
 import { SEVERITIES } from '../core/types.js';
 import type { Styler } from '../ui/ansi.js';
+import { evidenceLevelOf, EVIDENCE_LEVEL_LABELS } from '../core/evidence.js';
 import { grade, postureScore, summaryLine, targetLabel, where } from './common.js';
 
 export interface TextOptions {
@@ -128,6 +129,7 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
   );
   out.push(`  Where:    ${where(f)}`);
   out.push(`  Evidence: ${f.evidence}`);
+  out.push(`  Level:    ${EVIDENCE_LEVEL_LABELS[evidenceLevelOf(f)]}`);
   if (f.analysisPath) out.push(`  Analysis:  ${f.analysisPath}`);
   if (f.facts && Object.keys(f.facts).length > 0)
     out.push(
