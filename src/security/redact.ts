@@ -21,7 +21,7 @@ const TOKEN_PATTERNS: RegExp[] = [
 
 const BEARER = /(\bBearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi;
 const KEY_VALUE =
-  /(\b(?:api[-_]?key|x-api-key|authorization|access[-_]?token|secret|password)["']?\s*[:=]\s*["']?)([^\s"',;]{6,})/gi;
+  /(\b(?:api[-_]?key|api[-_]?token|x-api-key|authorization|access[-_]?token|client[-_]?secret|private[-_]?key|auth[-_]?key|db[-_]?pass|passwd|pwd|token|secret|password)["']?\s*[:=]\s*["']?)([^\s"',;]{6,})/gi;
 
 const registered = new Set<string>();
 
