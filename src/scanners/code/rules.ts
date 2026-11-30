@@ -156,6 +156,8 @@ export const CODE_RULES: CodeRule[] = [
       /(?:\.(?:innerHTML|outerHTML)\s*(?:\+)?=(?!=)|\.insertAdjacentHTML\(|document\.write(?:ln)?\()/,
     appliesTo: (p) => JS(p) || templates(p),
     accept: (line) => {
+      if (/\b(?:password|password_hash|hashed_password)\s*(?:==|!=|<=|>=)/i.test(line))
+        return false;
       const assignment = line.split(/=(?!=)/);
       const lhs = assignment[0] ?? '';
       const rhs = assignment.slice(1).join('=');
@@ -251,7 +253,7 @@ export const CODE_RULES: CodeRule[] = [
     domain: 'code',
     category: 'cryptography',
     pattern:
-      /(?:\b(?:password|password_hash|hashed_password)\s*[:=]\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
+      /(?:\b(?:password|password_hash|hashed_password)\s*[:=](?!=)\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
     appliesTo: anyCode,
     accept: (line) => {
       const rhs = line
