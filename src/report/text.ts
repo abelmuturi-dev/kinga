@@ -145,7 +145,9 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
     `  Certainty: ${f.confidence}${f.verified ? ' (observed fact)' : ' (pattern match, not proven)'}`,
   );
   if (f.domain === 'code' && !f.verified)
-    out.push('  Assessment: Needs review — static-analysis candidate, not a confirmed vulnerability.');
+    out.push(
+      '  Assessment: Needs review — static-analysis candidate, not a confirmed vulnerability.',
+    );
   if (f.feedback)
     out.push(`  Review:    ${f.feedback.status} — ${f.feedback.reason} (${f.feedback.updatedAt})`);
   if (f.cwe.length > 0 || f.owasp.length > 0)
