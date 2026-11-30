@@ -216,7 +216,15 @@ export function contextualizeCodeFindings(
       const window = lineWindow(lines, finding.line);
       finding.sourceContext = {
         ...window,
-        lines: window.lines.map((line) => redact(line)),
+        lines: window.lines.map((line) =>
+          [...redact(line)]
+            .filter((character) => {
+              const code = character.charCodeAt(0);
+              return code >= 32 && code !== 127;
+            })
+            .join('')
+            .slice(0, 240),
+        ),
       };
     }
 
