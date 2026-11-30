@@ -220,8 +220,7 @@ export async function runCodeScan(
   });
   const pythonInputs: Array<{ path: string; text: string }> = [];
   await mapLimit(targets, 8, async (file) => {
-    if (!/\.pyi?$/i.test(file.path) || isTestFile(file.path) || isDocOrExample(file.path))
-      return;
+    if (!/\.pyi?$/i.test(file.path) || isTestFile(file.path) || isDocOrExample(file.path)) return;
     try {
       const text = (
         await readTextFile(inventory.root, file.path, { maxBytes: options.maxFileBytes })
