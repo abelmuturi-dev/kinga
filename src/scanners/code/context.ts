@@ -330,7 +330,11 @@ export function contextualizeCodeFindings(
           'This route is exempt from CSRF checks, but Kinga could not verify that it requires a non-cookie bearer token. Confirm the route rejects requests without a valid Authorization: Bearer credential.';
       }
 
-      if (/WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False/.test(line)) {
+      if (
+        /^\s*(?:WTF_CSRF_ENABLED|CSRF_ENABLED)\s*=\s*False\b|(?:app\.)?config\[['"]WTF_CSRF_ENABLED['"]\]\s*=\s*False|(?:app|config)\.config\.update\([^)]*WTF_CSRF_ENABLED\s*=\s*False/.test(
+          line,
+        )
+      ) {
         const browserMutations = routes.filter(
           (route) =>
             mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text, project),
