@@ -254,11 +254,21 @@ export const CODE_RULES: CodeRule[] = [
       /(?:\b(?:password|password_hash|hashed_password)\s*[:=]\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
     appliesTo: anyCode,
     accept: (line) => {
-      const rhs = line.split(/=(?!=)/).slice(1).join('=');
-      if (/\b(?:session(?:_id|_key)?|password_hash|hashed_password|stored_hash|existing_hash)\b/i.test(rhs))
+      const rhs = line
+        .split(/=(?!=)/)
+        .slice(1)
+        .join('=');
+      if (
+        /\b(?:session(?:_id|_key)?|password_hash|hashed_password|stored_hash|existing_hash)\b/i.test(
+          rhs,
+        )
+      )
         return false;
-      return /\bpassword\b|request\.(?:form|values|json)\b[^\n]*password|\$_(?:POST|GET|REQUEST)\[[^\]]*pass/i.test(rhs) ||
-        /\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[/i.test(line);
+      return (
+        /\bpassword\b|request\.(?:form|values|json)\b[^\n]*password|\$_(?:POST|GET|REQUEST)\[[^\]]*pass/i.test(
+          rhs,
+        ) || /\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[/i.test(line)
+      );
     },
   },
   {
