@@ -976,6 +976,12 @@ class FunctionAnalysis {
     return emptyTaint();
   }
 
+  private isTrustedHtmlSanitizer(node: ts.CallExpression): boolean {
+    if (this.callTargetFn(node)) return false;
+    const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
+    return /^(?:DOMPurify\\.sanitize|he\\.encode|_\\.escape)$/.test(callee);
+  }
+
   /** Apply only sanitizers whose contract matches the sink context being inspected. */
   private taintForSink(raw: ts.Node | undefined, cls: TaintClass): Taint {
     if (!raw) return emptyTaint();
