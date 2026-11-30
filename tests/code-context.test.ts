@@ -47,6 +47,15 @@ describe('code finding context', () => {
       ),
     ).toBe(false);
   });
+  it('does not treat a password hash comparison as password storage', () => {
+    expect(
+      matches(
+        'CODE-CRY-005',
+        'app.py',
+        'password_hash == hashlib.sha256(password).hexdigest()',
+      ),
+    ).toBe(false);
+  });
   it('still detects a fast hash applied directly to a password value', () => {
     expect(
       matches(
