@@ -199,7 +199,9 @@ function isDevelopmentOnlyDebug(source: string, project: string): boolean {
     project,
   );
   const productionSelected =
-    /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production['"]\]|FLASK_CONFIG[^\n]*production/i.test(project);
+    /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production['"]\]|FLASK_CONFIG[^\n]*production/i.test(
+      project,
+    );
   return devClass && productionOff && productionSelected;
 }
 
