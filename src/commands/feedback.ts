@@ -2,8 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Context } from '../context.js';
 import { UsageError, UserError } from '../errors.js';
-import { writeFileAtomic } from '../platform/safefs.js';
-import { readTextFile } from '../repo/read.js';
+import { readFileSafe, writeFileAtomic } from '../platform/safefs.js';
 import { parseFlags, str } from './flags.js';
 
 const SPEC = {
@@ -56,9 +55,9 @@ export async function feedbackCommand(args: string[], ctx: Context): Promise<num
   const relativeFeedbackPath = '.kinga/feedback.json';
   let entries: Entry[] = [];
   try {
-    const existing = JSON.parse(
-      (await readTextFile(project, relativeFeedbackPath, { maxBytes: 200_000 })).text,
-    ) as { entries?: unknown };
+    const existingText = await readFileSafe(project, relativeFeedbackPath, 200_000);
+    if (existingText === null) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+    const existing = JSON.parse(existingText) as { entries?: unknown };
     if (!existing || !Array.isArray(existing.entries))
       throw new UserError('The existing .kinga/feedback.json file has an invalid format.');
     entries = existing.entries.filter(
