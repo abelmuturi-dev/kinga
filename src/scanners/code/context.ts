@@ -1,7 +1,11 @@
 import type { RawFinding } from '../../core/types.js';
 import { redact } from '../../security/redact.js';
 
-function lineWindow(lines: string[], line: number, radius = 2): { startLine: number; endLine: number; lines: string[] } {
+function lineWindow(
+  lines: string[],
+  line: number,
+  radius = 2,
+): { startLine: number; endLine: number; lines: string[] } {
   const startLine = Math.max(1, line - radius);
   const endLine = Math.min(lines.length, line + radius);
   return { startLine, endLine, lines: lines.slice(startLine - 1, endLine) };
@@ -23,7 +27,9 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
     const defIndex = lines.findIndex((line, i) => i >= start && /^\s*def\s+\w+/.test(line));
     const nextRoute = starts[index + 1];
     const nextRouteDecorator = nextRoute === undefined ? -1 : decoratorStart(nextRoute);
-    const nextFunction = lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\s+\w+/.test(line));
+    const nextFunction = lines.findIndex(
+      (line, i) => i > defIndex && /^(?:def|class)\s+\w+/.test(line),
+    );
     const end =
       nextRouteDecorator >= 0
         ? nextRouteDecorator
@@ -41,7 +47,9 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
 }
 
 function hasBearerAuthentication(block: string): boolean {
-  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)|@[\w.]*?(?:bearer_required|token_required|jwt_required|admin_token_required|require_bearer|require_admin_token)\b|(?:verify_bearer_token|require_admin_token)\s*\(/i.test(block);
+  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)|@[\w.]*?(?:bearer_required|token_required|jwt_required|admin_token_required|require_bearer|require_admin_token)\b|(?:verify_bearer_token|require_admin_token)\s*\(/i.test(
+    block,
+  );
 }
 
 function mutatingRoute(decorator: string): boolean {
@@ -51,9 +59,15 @@ function mutatingRoute(decorator: string): boolean {
 }
 
 function isSafeEscaper(line: string, source: string): boolean {
-  if (/DOMPurify\.sanitize\s*\(|sanitizeHtml\s*\(|escapeHtml\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(line))
+  if (
+    /DOMPurify\.sanitize\s*\(|sanitizeHtml\s*\(|escapeHtml\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(
+      line,
+    )
+  )
     return true;
-  const aliases = [...source.matchAll(/import\s+\{\s*escape\s+as\s+(\w+)\s*\}\s+from\s+['"]escape-html['"]/g)].map((m) => m[1]);
+  const aliases = [
+    ...source.matchAll(/import\s+\{\s*escape\s+as\s+(\w+)\s*\}\s+from\s+['"]escape-html['"]/g),
+  ].map((m) => m[1]);
   const pyAlias = source.match(/from\s+markupsafe\s+import\s+escape\s+as\s+(\w+)/)?.[1];
   const names = [...aliases, ...(pyAlias ? [pyAlias] : []), 'escape'];
   if (
@@ -65,7 +79,11 @@ function isSafeEscaper(line: string, source: string): boolean {
   if (!helper) return false;
   const declaration = source.match(
     new RegExp(
-      '(?:function\\s+' + helper + '\\s*\\([^)]*\\)|(?:const|let|var)\\s+' + helper + '\\s*=)[\\s\\S]{0,600}',
+      '(?:function\\s+' +
+        helper +
+        '\\s*\\([^)]*\\)|(?:const|let|var)\\s+' +
+        helper +
+        '\\s*=)[\\s\\S]{0,600}',
       'i',
     ),
   )?.[0];
@@ -79,18 +97,27 @@ function isSafeEscaper(line: string, source: string): boolean {
 
 function redirectGuarded(lines: string[], sinkLine: number, source: string): boolean {
   const sink = lines[sinkLine - 1] ?? '';
-  const variable = sink.match(/(?:redirect|res\.redirect|location\.assign|location\.replace)\s*\(\s*([\w.]+)/i)?.[1];
+  const variable = sink.match(
+    /(?:redirect|res\.redirect|location\.assign|location\.replace)\s*\(\s*([\w.]+)/i,
+  )?.[1];
   if (!variable) return false;
   const start = Math.max(0, sinkLine - 35);
   const before = lines.slice(start, sinkLine - 1);
   const same = variable.replace(/^.*\./, '');
-  const safeHelper = new RegExp('if\\s+not\\s+(url_has_allowed_host_and_scheme|is_safe_url)\\s*\\(\\s*' + same + '\\b', 'i');
+  const safeHelper = new RegExp(
+    'if\\s+not\\s+(url_has_allowed_host_and_scheme|is_safe_url)\\s*\\(\\s*' + same + '\\b',
+    'i',
+  );
   for (let i = before.length - 1; i >= 0; i--) {
     const guard = before[i] ?? '';
     const helper = guard.match(safeHelper)?.[1];
-    const imported = helper && new RegExp('from\\s+django\\.utils\\.http\\s+import[^\\n]*\\b' + helper + '\\b').test(source);
+    const imported =
+      helper &&
+      new RegExp('from\\s+django\\.utils\\.http\\s+import[^\\n]*\\b' + helper + '\\b').test(source);
     const noWildcard = !/allowed_hosts\s*=\s*(?:\[|{)\s*['"]\*['"]/.test(guard);
-    const rejection = before.slice(i + 1, Math.min(before.length, i + 6)).some((line) => /\b(return|abort|raise|redirect)\b/.test(line));
+    const rejection = before
+      .slice(i + 1, Math.min(before.length, i + 6))
+      .some((line) => /\b(return|abort|raise|redirect)\b/.test(line));
     if (imported && noWildcard && rejection) return true;
     if (!guard.includes(same)) continue;
     const relativeOnly =
@@ -104,13 +131,17 @@ function redirectGuarded(lines: string[], sinkLine: number, source: string): boo
 
 function hasProductionCookieOverride(project: string, key: string): boolean {
   const production = project.match(/class\s+ProductionConfig\b[\s\S]{0,1600}/)?.[0] ?? '';
-  return new RegExp('\\b' + key + '\\s*=\\s*True').test(production) &&
-    /from_object\s*\([^)]*ProductionConfig|FLASK_CONFIG[^\n]*production/i.test(project);
+  return (
+    new RegExp('\\b' + key + '\\s*=\\s*True').test(production) &&
+    /from_object\s*\([^)]*ProductionConfig|FLASK_CONFIG[^\n]*production/i.test(project)
+  );
 }
 
 function isDevelopmentOnlyDebug(source: string, project: string): boolean {
   const devClass = /class\s+DevelopmentConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*True/.test(source);
-  const productionOff = /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(project);
+  const productionOff = /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(
+    project,
+  );
   const productionSelected =
     /from_object\s*\([^)]*ProductionConfig|FLASK_CONFIG[^\n]*production/i.test(project);
   return devClass && productionOff && productionSelected;
@@ -133,7 +164,10 @@ export function contextualizeCodeFindings(
     ([file]) => !/(^|\/)(tests?|docs?|examples?|fixtures?|samples?)\//i.test(file),
   );
   const project = projectSources.map(([, text]) => text).join('\n');
-  const render = renderDeployment(paths.filter((file) => !/(^|\/)(tests?|docs?|examples?|fixtures?|samples?)\//i.test(file)), project);
+  const render = renderDeployment(
+    paths.filter((file) => !/(^|\/)(tests?|docs?|examples?|fixtures?|samples?)\//i.test(file)),
+    project,
+  );
   const projectRoutes = projectSources.flatMap(([, text]) => routeWindows(text.split(/\r?\n/)));
   const result: RawFinding[] = [];
   const augmented = [...findings];
@@ -149,7 +183,13 @@ export function contextualizeCodeFindings(
       const candidate = lines[next] ?? '';
       const indent = candidate.match(/^\s*/)?.[0].length ?? 0;
       if (!/^\s*pass\s*(?:#.*)?$/.test(candidate) || indent <= (match[1]?.length ?? 0)) continue;
-      if (augmented.some((finding) => finding.rule === 'CODE-ERR-001' && finding.target === file && finding.line === i + 1)) continue;
+      if (
+        augmented.some(
+          (finding) =>
+            finding.rule === 'CODE-ERR-001' && finding.target === file && finding.line === i + 1,
+        )
+      )
+        continue;
       augmented.push({
         rule: 'CODE-ERR-001',
         kb: 'empty-catch',
@@ -162,7 +202,8 @@ export function contextualizeCodeFindings(
         line: i + 1,
         evidence: current.trim(),
         verified: false,
-        verification: 'An except block contains only pass; inspect whether ignoring this exception is intentional.',
+        verification:
+          'An except block contains only pass; inspect whether ignoring this exception is intentional.',
         analysisPath: 'Python block-aware exception-handler check.',
       });
     }
@@ -186,7 +227,9 @@ export function contextualizeCodeFindings(
       const staticDefinition =
         staticValue &&
         source.split(/\r?\n/).some((candidate) => {
-          const declaration = candidate.match(/^\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*(['"\x60])[^$]*\2\s*;?\s*$/);
+          const declaration = candidate.match(
+            /^\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*(['"\x60])[^$]*\2\s*;?\s*$/,
+          );
           return declaration?.[1] === staticValue;
         });
       if (staticDefinition) continue;
@@ -228,7 +271,9 @@ export function contextualizeCodeFindings(
           csrfBrowserMutationRoutes: browserMutations,
           csrfBearerApiRoutes: bearerApis,
           csrfExemptBearerRoutes: routes.filter(
-            (route) => /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text),
+            (route) =>
+              /csrf_exempt|csrf\.exempt/.test(route.decorator) &&
+              hasBearerAuthentication(route.text),
           ).length,
         };
         finding.verification =
@@ -240,23 +285,29 @@ export function contextualizeCodeFindings(
       if (redirectGuarded(lines, finding.line, source)) continue;
       finding.severity = 'medium';
       finding.confidence = 'low';
-      finding.title = 'Request-derived value reaches a redirect; external-target validation needs review';
+      finding.title =
+        'Request-derived value reaches a redirect; external-target validation needs review';
       finding.verification =
         'Kinga did not find a clear same-value allowlist guard that rejects invalid targets before this redirect. Test https://attacker.example, //attacker.example, backslash variants and encoded separators; verify the redirect remains same-origin.';
     }
 
     if (finding.rule === 'CODE-AUT-001' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
-      const key = line.match(/(SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)/)?.[1];
+      const key = line.match(
+        /(SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)/,
+      )?.[1];
       if (
         key &&
-        /(?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)\s*=\s*False/.test(line) &&
+        /(?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)\s*=\s*False/.test(
+          line,
+        ) &&
         hasProductionCookieOverride(project, key)
       ) {
         finding.severity = 'info';
         finding.confidence = 'low';
         finding.title = 'Cookie security flag disabled in development configuration only';
-        finding.evidence += ' A ProductionConfig override enables this flag and the project contains a production config selection path.';
+        finding.evidence +=
+          ' A ProductionConfig override enables this flag and the project contains a production config selection path.';
         finding.verification =
           'A ProductionConfig override enables this cookie flag and the project appears to select it for production. Confirm the deployed app actually loads that class and inspect the live Set-Cookie header.';
       }
@@ -266,10 +317,14 @@ export function contextualizeCodeFindings(
       finding.severity = 'info';
       finding.confidence = 'low';
       finding.title = 'Debug mode enabled in development configuration only';
-      finding.evidence += ' DevelopmentConfig.DEBUG=True; ProductionConfig.DEBUG=False; production selection reference found.';
+      finding.evidence +=
+        ' DevelopmentConfig.DEBUG=True; ProductionConfig.DEBUG=False; production selection reference found.';
       finding.verification =
         'A separate ProductionConfig sets DEBUG=False and the project appears to select it for production. Kinga cannot inspect deployed environment variables or Render settings; verify the production config is actually selected at runtime.';
-      finding.facts = { ...finding.facts, environmentContext: 'development-only; production override found' };
+      finding.facts = {
+        ...finding.facts,
+        environmentContext: 'development-only; production override found',
+      };
     }
 
     if (finding.rule === 'CODE-NET-001' && render) {
@@ -284,7 +339,10 @@ export function contextualizeCodeFindings(
 
     if (finding.rule === 'CODE-ERR-001' && source && finding.line !== undefined) {
       const window = lineWindow(lines, finding.line, 6).lines.join('\n');
-      if (/FileNotFoundError|OSError|ENOENT/i.test(window) && /cleanup|unlink|remove|close|temporary|tempfile|rmtree/i.test(window)) {
+      if (
+        /FileNotFoundError|OSError|ENOENT/i.test(window) &&
+        /cleanup|unlink|remove|close|temporary|tempfile|rmtree/i.test(window)
+      ) {
         finding.severity = 'info';
         finding.confidence = 'low';
         finding.title = 'Exception intentionally ignored in a cleanup path (verify scope)';
@@ -297,7 +355,8 @@ export function contextualizeCodeFindings(
       }
     }
 
-    finding.analysisPath ??= 'Contextual source review; static heuristics only, no runtime execution.';
+    finding.analysisPath ??=
+      'Contextual source review; static heuristics only, no runtime execution.';
     result.push(finding);
   }
   return result;
