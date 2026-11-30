@@ -33,7 +33,12 @@ export interface KingaConfig {
   source?: string;
 }
 
-export const EMPTY_CONFIG: KingaConfig = { ignoreRules: [], ignorePaths: [], suppressions: [], customRules: [] };
+export const EMPTY_CONFIG: KingaConfig = {
+  ignoreRules: [],
+  ignorePaths: [],
+  suppressions: [],
+  customRules: [],
+};
 
 function strings(value: unknown, name: string): string[] {
   if (value === undefined) return [];
