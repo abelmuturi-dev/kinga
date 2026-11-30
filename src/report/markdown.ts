@@ -79,8 +79,15 @@ export function renderMarkdown(result: ScanResult): string {
     out.push(`- **Evidence:** ${f.evidence.replace(/`/g, "'")}`);
     if (f.analysisPath) out.push(`- **Analysis path:** ${f.analysisPath}`);
     if (f.facts && Object.keys(f.facts).length > 0)
-      out.push(`- **Context:** ${Object.entries(f.facts).map(([key, value]) => `${key}=${value}`).join(', ')}`);
-    if (f.feedback) out.push(`- **Review status:** ${f.feedback.status} — ${f.feedback.reason} (updated ${f.feedback.updatedAt})`);
+      out.push(
+        `- **Context:** ${Object.entries(f.facts)
+          .map(([key, value]) => `${key}=${value}`)
+          .join(', ')}`,
+      );
+    if (f.feedback)
+      out.push(
+        `- **Review status:** ${f.feedback.status} — ${f.feedback.reason} (updated ${f.feedback.updatedAt})`,
+      );
     if (f.sourceContext) {
       out.push(
         '',
