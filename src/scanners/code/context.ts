@@ -1,0 +1,197 @@
+import type { RawFinding, Severity } from '../../core/types.js';
+
+function lineWindow(lines: string[], line: number, radius = 2): { startLine: number; endLine: number; lines: string[] } {
+  const startLine = Math.max(1, line - radius);
+  const endLine = Math.min(lines.length, line + radius);
+  return { startLine, endLine, lines: lines.slice(startLine - 1, endLine) };
+}
+
+function routeWindows(lines: string[]): Array<{ text: string; decorator: string }> {
+  const starts: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*@\w[\w.]*\.(?:route|get|post|put|patch|delete|options)\b/.test(lines[i] ?? ''))
+      starts.push(i);
+  }
+  return starts.map((start, index) => {
+    const end = starts[index + 1] ?? Math.min(lines.length, start + 100);
+    const block = lines.slice(start, end);
+    return { decorator: lines[start] ?? '', text: block.join('\n') };
+  });
+}
+
+function hasBearerAuthentication(block: string): boolean {
+  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)/i.test(block);
+}
+
+function mutatingRoute(block: string, decorator: string): boolean {
+  const methods = decorator.match(/methods\s*=\s*\[([^\]]+)\]/i)?.[1] ?? '';
+  if (methods) return /POST|PUT|PATCH|DELETE/i.test(methods);
+  return /\.(?:post|put|patch|delete)\s*\(/i.test(decorator);
+}
+
+function isSafeEscaper(line: string, source: string): boolean {
+  if (/DOMPurify\.sanitize\s*\(|sanitizeHtml\s*\(|escapeHtml\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(line))
+    return true;
+  const aliases = [...source.matchAll(/from\s+['"](?:escape-html|markupsafe|html)['"]\s+import\s+\{?\s*escape\s+as\s+(\w+)/g)].map((m) => m[1]);
+  const pyAlias = source.match(/from\s+markupsafe\s+import\s+escape\s+as\s+(\w+)/)?.[1];
+  const names = [...aliases, ...(pyAlias ? [pyAlias] : []), 'escape'];
+  return names.some((name) => new RegExp('\\b' + name + '\\s*\\(').test(line)) &&
+    /(?:markupsafe|escape-html|from\s+html\s+import\s+escape)/i.test(source);
+}
+
+function redirectGuarded(lines: string[], sinkLine: number): boolean {
+  const sink = lines[sinkLine - 1] ?? '';
+  const variable = sink.match(/(?:redirect|res\.redirect|location\.assign|location\.replace)\s*\(\s*([\w.]+)/i)?.[1];
+  if (!variable) return false;
+  const start = Math.max(0, sinkLine - 35);
+  const before = lines.slice(start, sinkLine - 1);
+  const same = variable.replace(/^.*\./, '');
+  const check = new RegExp(
+    'if\\s+not\\s+(?:url_has_allowed_host_and_scheme|is_safe_url)\\s*\\(\\s*' +
+      same +
+      '\\b',
+    'i',
+  );
+  for (let i = before.length - 1; i >= 0; i--) {
+    if (!check.test(before[i] ?? '')) continue;
+    const rejection = before.slice(i + 1, Math.min(before.length, i + 6)).some((line) =>
+      /\b(return|abort|raise|redirect)\b/.test(line),
+    );
+    if (rejection) return true;
+  }
+  return false;
+}
+
+function isDevelopmentOnlyDebug(source: string, project: string): boolean {
+  const devClass = /class\s+DevelopmentConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*True/.test(source);
+  const productionOff =
+    /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(source) ||
+    /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(project);
+  const productionSelected =
+    /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production[^'"]*['"]\]|FLASK_CONFIG[^\n]*production/i.test(project);
+  return devClass && productionOff && productionSelected;
+}
+
+function renderDeployment(paths: readonly string[], project: string): boolean {
+  return (
+    paths.some((p) => /(^|\/)render\.ya?ml$/i.test(p)) ||
+    /RENDER_EXTERNAL_URL|onrender\.com|render\.com\s*:/i.test(project)
+  );
+}
+
+/** Adds bounded context and conservative framework/deployment interpretation to code candidates. */
+export function contextualizeCodeFindings(
+  findings: RawFinding[],
+  sources: ReadonlyMap<string, string>,
+  paths: readonly string[],
+): RawFinding[] {
+  const project = [...sources.values()].join('\n');
+  const render = renderDeployment(paths, project);
+  const result: RawFinding[] = [];
+
+  for (const finding of findings) {
+    const source = sources.get(finding.target);
+    const lines = source?.split(/\r?\n/) ?? [];
+    if (source && finding.line !== undefined) {
+      const window = lineWindow(lines, finding.line);
+      finding.sourceContext = {
+        ...window,
+        lines: window.lines,
+      };
+    }
+
+    if (finding.rule === 'CODE-XSS-001' && source && finding.line !== undefined) {
+      const line = lines[finding.line - 1] ?? '';
+      if (isSafeEscaper(line, source)) continue;
+      if (/\b(?:esc|escape|escapeHTML)\s*\(/i.test(line)) {
+        finding.title = 'HTML sink uses a helper whose escaping must be verified';
+        finding.severity = 'low';
+        finding.confidence = 'low';
+        finding.verification =
+          'A helper named esc/escape is used, but Kinga could not establish its implementation or HTML-context safety. Inspect the helper and test an event-handler payload.';
+      } else {
+        finding.verification =
+          'HTML sink detected. Review the value reaching it; textContent and framework auto-escaping are safer for plain text. Kinga cannot prove the dynamic value is attacker-controlled from this line alone.';
+      }
+    }
+
+    if (finding.rule === 'CODE-AUT-003' && source && finding.line !== undefined) {
+      const line = lines[finding.line - 1] ?? '';
+      const routes = routeWindows(lines);
+      const exemptBearer = routes.some(
+        (route) =>
+          /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text),
+      );
+      if (/csrf_exempt|csrf\.exempt/.test(line) && exemptBearer) continue;
+
+      if (/WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False/.test(line)) {
+        const browserMutations = routes.filter(
+          (route) => mutatingRoute(route.text, route.decorator) && !hasBearerAuthentication(route.text),
+        ).length;
+        const bearerApis = routes.filter(
+          (route) => mutatingRoute(route.text, route.decorator) && hasBearerAuthentication(route.text),
+        ).length;
+        finding.title = 'Global CSRF protection disabled for the application';
+        finding.severity = browserMutations > 0 ? 'high' : 'medium';
+        finding.confidence = browserMutations > 0 ? 'medium' : 'low';
+        finding.evidence += ` Routes inspected: ${browserMutations} mutating route(s) without visible bearer authentication; ${bearerApis} mutating bearer-authenticated API route(s).`;
+        finding.facts = {
+          ...finding.facts,
+          csrfBrowserMutationRoutes: browserMutations,
+          csrfBearerApiRoutes: bearerApis,
+          csrfExemptBearerRoutes: routes.filter(
+            (route) => /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text),
+          ).length,
+        };
+        finding.verification =
+          'WTF_CSRF_ENABLED=False disables Flask-WTF protection globally. Bearer-authenticated API exemptions can be appropriate, but do not protect cookie-authenticated browser forms. Confirm the listed route counts and restore CSRF for browser form routes.';
+      }
+    }
+
+    if (finding.rule === 'CODE-TAINT-006' && source && finding.line !== undefined) {
+      if (redirectGuarded(lines, finding.line)) continue;
+      finding.severity = 'medium';
+      finding.confidence = 'low';
+      finding.title = 'Request-derived value reaches a redirect; external-target validation needs review';
+      finding.verification =
+        'Kinga did not find a clear same-value allowlist guard that rejects invalid targets before this redirect. Test https://attacker.example, //attacker.example, backslash variants and encoded separators; verify the redirect remains same-origin.';
+    }
+
+    if (finding.rule === 'CODE-DBG-001' && source && isDevelopmentOnlyDebug(source, project)) {
+      finding.severity = 'info';
+      finding.confidence = 'low';
+      finding.title = 'Debug mode enabled in development configuration only';
+      finding.verification =
+        'A separate ProductionConfig sets DEBUG=False and the project appears to select it for production. Kinga cannot inspect deployed environment variables or Render settings; verify the production config is actually selected at runtime.';
+      finding.facts = { ...finding.facts, environmentContext: 'development-only; production override found' };
+    }
+
+    if (finding.rule === 'CODE-NET-001' && render) {
+      finding.severity = 'info';
+      finding.confidence = 'high';
+      finding.title = 'Service binds to all interfaces (expected for Render web services)';
+      finding.verification =
+        'Render deployment indicators were found. Binding to 0.0.0.0 is normally required for a Render web service; verify the service type, exposed ports and platform access controls rather than changing it to loopback.';
+      finding.facts = { ...finding.facts, deploymentPlatform: 'Render' };
+    }
+
+    if (finding.rule === 'CODE-ERR-001' && source && finding.line !== undefined) {
+      const window = lineWindow(lines, finding.line, 6).lines.join('\n');
+      if (/FileNotFoundError|OSError|ENOENT/i.test(window) && /cleanup|unlink|remove|close|temporary|tempfile|rmtree/i.test(window)) {
+        finding.severity = 'info';
+        finding.confidence = 'low';
+        finding.title = 'Exception intentionally ignored in a cleanup path (verify scope)';
+        finding.verification =
+          'The nearby code suggests best-effort cleanup of a missing or temporary resource. Confirm the handler cannot also swallow authentication, authorization or network-operation failures.';
+      } else {
+        finding.confidence = 'low';
+        finding.verification =
+          'An empty handler was detected. Determine whether it suppresses a cleanup-only error or hides an authentication, authorization, persistence or network failure; log unexpected exceptions and keep handlers narrowly scoped.';
+      }
+    }
+
+    finding.analysisPath ??= 'Contextual source review; static heuristics only, no runtime execution.';
+    result.push(finding);
+  }
+  return result;
+}
