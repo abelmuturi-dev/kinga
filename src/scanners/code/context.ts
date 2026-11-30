@@ -202,11 +202,16 @@ export function contextualizeCodeFindings(
     if (finding.rule === 'CODE-AUT-001' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
       const key = line.match(/(SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)/)?.[1];
+      if (
+        key &&
         /(?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_SECURE)\s*=\s*False/.test(line) &&
+        hasProductionCookieOverride(project, key)
+      ) {
         finding.severity = 'info';
         finding.confidence = 'low';
         finding.title = 'Cookie security flag disabled in development configuration only';
-        finding.verification = 'A ProductionConfig override enables this cookie flag and the project appears to select it for production. Confirm the deployed app actually loads that class and inspect the live Set-Cookie header.';
+        finding.verification =
+          'A ProductionConfig override enables this cookie flag and the project appears to select it for production. Confirm the deployed app actually loads that class and inspect the live Set-Cookie header.';
       }
     }
 
