@@ -1,4 +1,5 @@
 import type { ScanResult } from '../core/types.js';
+import { evidenceLevelOf, EVIDENCE_LEVEL_LABELS } from '../core/evidence.js';
 import { grade, postureScore, summaryLine, targetLabel, where } from './common.js';
 
 function fence(language: string, code: string): string[] {
@@ -82,6 +83,7 @@ export function renderMarkdown(result: ScanResult): string {
       );
     out.push(`- **Where:** \`${where(f)}\``);
     out.push(`- **Evidence:** ${f.evidence.replace(/`/g, "'")}`);
+    out.push(`- **Evidence level:** ${EVIDENCE_LEVEL_LABELS[evidenceLevelOf(f)]}`);
     if (f.analysisPath) out.push(`- **Analysis path:** ${f.analysisPath}`);
     if (f.facts && Object.keys(f.facts).length > 0)
       out.push(
