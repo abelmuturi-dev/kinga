@@ -355,6 +355,9 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
         'No safe automatic preview is available for this rule or source line. Apply a manual fix using the finding guidance.',
       );
     }
+    ctx.print('Review these assumptions before applying the patch:');
+    for (const assumption of preview.assumptions ?? [])
+      ctx.print(ctx.style.dim(`  - ${assumption}`));
     if (rest[2]) {
       const output = path.resolve(ctx.cwd, rest[2]);
       await writeFileAtomic(output, `${preview.patch}\n`, { mode: 0o600, mustExist: false });
