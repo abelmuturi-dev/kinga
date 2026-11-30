@@ -57,13 +57,13 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
         throw new UserError('Held-out benchmark file must contain a top-level cases array.');
       }
       const report = evaluateHeldOutBenchmark((dataset as { cases: HeldOutCase[] }).cases, [
-          ...CODE_RULES.map((rule) => rule.id),
-          'CODE-TAINT-001',
-          'CODE-TAINT-002',
-          'CODE-TAINT-003',
-          'CODE-TAINT-004',
-          'CODE-TAINT-005',
-          'CODE-TAINT-006',
+        ...CODE_RULES.map((rule) => rule.id),
+        'CODE-TAINT-001',
+        'CODE-TAINT-002',
+        'CODE-TAINT-003',
+        'CODE-TAINT-004',
+        'CODE-TAINT-005',
+        'CODE-TAINT-006',
         'CODE-TAINT-007',
       ]);
       ctx.print(JSON.stringify(report, null, 2));
