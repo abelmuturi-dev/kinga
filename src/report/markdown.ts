@@ -76,7 +76,9 @@ export function renderMarkdown(result: ScanResult): string {
       `- **Severity:** ${f.severity} · **Risk:** ${f.risk}/100 · **Certainty:** ${f.confidence} (${f.verified ? 'observed fact' : 'pattern match'})`,
     );
     if (f.domain === 'code' && !f.verified)
-      out.push('- **Assessment:** Needs review — static-analysis candidate, not a confirmed vulnerability.');
+      out.push(
+        '- **Assessment:** Needs review — static-analysis candidate, not a confirmed vulnerability.',
+      );
     out.push(`- **Where:** \`${where(f)}\``);
     out.push(`- **Evidence:** ${f.evidence.replace(/`/g, "'")}`);
     if (f.analysisPath) out.push(`- **Analysis path:** ${f.analysisPath}`);
