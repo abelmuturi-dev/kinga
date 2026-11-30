@@ -125,11 +125,15 @@ describe('code scan', () => {
       ].join('\\n'),
     );
     const r = await run();
-    const flows = r.findings.filter((finding) => finding.target === 'src/handler.py' && finding.category === 'taint-analysis');
+    const flows = r.findings.filter(
+      (finding) => finding.target === 'src/handler.py' && finding.category === 'taint-analysis',
+    );
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-002')).toBe(true);
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-001')).toBe(true);
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-003')).toBe(false);
-    expect(flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST'))).toBe(true);
+    expect(
+      flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST')),
+    ).toBe(true);
   });
 
   it('flags Python exec() but skips test files', async () => {
