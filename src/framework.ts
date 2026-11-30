@@ -119,14 +119,39 @@ export async function scan(request: ScanRequest): Promise<ScanResult> {
       : new Set<string>();
   const kept: RawFinding[] = [];
   const probe = (r: RawFinding): Finding => toFinding(r, 'tmp', stackKeys);
+  const today = (request.now ?? new Date()).toISOString().slice(0, 10);
+  const activeSuppressions = config.suppressions.filter((item) => item.expires >= today);
+  const expiredSuppressions = config.suppressions.filter((item) => item.expires < today);
+  const suppressionNotes: string[] = expiredSuppressions.map(
+    (item) => `Expired suppression ignored: ${item.rule} at ${item.target} (expired ${item.expires}).`,
+  );
+  let suppressedByReason = 0;
   for (const r of raws) {
     if (config.ignoreRules.includes(r.rule)) continue;
     if (r.domain !== 'web' && pathIgnored(config, r.target)) continue;
+    const suppression = activeSuppressions.find(
+      (item) =>
+        item.rule === r.rule &&
+        item.target === r.target &&
+        (item.line === undefined || item.line === r.line),
+    );
+    if (suppression) {
+      suppressedByReason++;
+      suppressionNotes.push(
+        `Suppressed ${r.rule} at ${r.target}${r.line ? `:${r.line}` : ''}: ${suppression.reason} (expires ${suppression.expires}).`,
+      );
+      continue;
+    }
     if (baseline.size > 0 && baseline.has(probe(r).fingerprint)) {
       baselined++;
       continue;
     }
     kept.push(r);
+  }
+  for (const target of targets) {
+    if (target.kind !== 'project') continue;
+    target.suppressed += suppressedByReason;
+    target.notes.push(...suppressionNotes);
   }
 
   // Number findings per rule after a stable sort, then advise.
