@@ -4,7 +4,7 @@ export const SEVERITIES: readonly Severity[] = ['critical', 'high', 'medium', 'l
 export type Confidence = 'high' | 'medium' | 'low';
 
 /** Evidence actually established by the scanner; confidence is a separate estimate. */
-export type EvidenceLevel = 'pattern' | 'heuristic-flow' | 'ast-flow' | 'runtime-observed';
+export type EvidenceLevel = 'pattern' | 'heuristic-flow' | 'ast-flow' | 'direct-observation';
 
 /** Which scanner produced a finding. */
 export type Domain = 'web' | 'code' | 'deps' | 'config' | 'secrets';
