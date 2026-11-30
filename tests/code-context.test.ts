@@ -216,6 +216,69 @@ describe('code finding context', () => {
     expect(result[0]?.verification).toContain('//attacker.example');
   });
 
+  it('downgrades development debug settings when a production config is selected', () => {
+    const source = [
+      'class DevelopmentConfig:',
+      '    DEBUG = True',
+      'class ProductionConfig:',
+      '    DEBUG = False',
+      "app.config.from_object(config['production'])",
+    ].join('\n');
+    const result = contextualizeCodeFindings(
+      [finding('CODE-DBG-001', 'config.py', 2)],
+      new Map([['config.py', source]]),
+      ['config.py'],
+    );
+    expect(result[0]?.severity).toBe('info');
+    expect(result[0]?.facts?.['environmentContext']).toBe('development-only; production override found');
+  });
+
+  it('downgrades development cookie flags only when production overrides them', () => {
+    const source = [
+      'SESSION_COOKIE_SECURE = False',
+      'class ProductionConfig:',
+      '    SESSION_COOKIE_SECURE = True',
+      "app.config.from_object(config['production'])",
+    ].join('\n');
+    const result = contextualizeCodeFindings(
+      [finding('CODE-AUT-001', 'config.py', 1)],
+      new Map([['config.py', source]]),
+      ['config.py'],
+    );
+    expect(result[0]?.severity).toBe('info');
+    expect(result[0]?.title).toContain('development configuration only');
+  });
+
+  it('treats missing-file cleanup exceptions as informational but keeps broad empty handlers reviewable', () => {
+    const cleanup = [
+      'try:',
+      '    os.unlink(temp_file)',
+      'except FileNotFoundError:',
+      '    pass',
+    ].join('\n');
+    const ignored = contextualizeCodeFindings(
+      [],
+      new Map([['cleanup.py', cleanup]]),
+      ['cleanup.py'],
+    );
+    expect(ignored[0]?.severity).toBe('info');
+    expect(ignored[0]?.title).toContain('cleanup path');
+
+    const broad = [
+      'try:',
+      '    authenticate_user()',
+      'except Exception:',
+      '    pass',
+    ].join('\n');
+    const reviewed = contextualizeCodeFindings(
+      [],
+      new Map([['auth.py', broad]]),
+      ['auth.py'],
+    );
+    expect(reviewed[0]?.severity).toBe('low');
+    expect(reviewed[0]?.verification).toContain('authentication');
+  });
+
   it('treats 0.0.0.0 as expected when Render deployment evidence is present', () => {
     const source = "app.run(host='0.0.0.0', port=port)";
     const result = contextualizeCodeFindings(
