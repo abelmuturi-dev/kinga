@@ -33,6 +33,8 @@ export async function feedbackCommand(args: string[], ctx: Context): Promise<num
   if (
     !target ||
     path.isAbsolute(target) ||
+    /^[A-Za-z]:/.test(target) ||
+    target.startsWith(String.fromCharCode(92)) ||
     target.split(/[\\/]/).includes('..') ||
     target.trim() === ''
   )
