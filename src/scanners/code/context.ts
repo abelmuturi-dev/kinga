@@ -54,7 +54,7 @@ function redirectGuarded(lines: string[], sinkLine: number, source: string): boo
     const guard = before[i] ?? '';
     const helper = guard.match(safeHelper)?.[1];
     const imported = helper && new RegExp('from\\s+django\\.utils\\.http\\s+import[^\\n]*\\b' + helper + '\\b').test(source);
-    const noWildcard = !/allowed_hosts\s*=\s*[\[{]\s*['"]\*['"]/.test(guard);
+    const noWildcard = !/allowed_hosts\s*=\s*(?:\[|{)\s*['"]\*['"]/.test(guard);
     const rejection = before.slice(i + 1, Math.min(before.length, i + 6)).some((line) => /\b(return|abort|raise|redirect)\b/.test(line));
     if (imported && noWildcard && rejection) return true;
     if (!guard.includes(same)) continue;
