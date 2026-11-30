@@ -136,6 +136,7 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
   out.push(
     `  Certainty: ${f.confidence}${f.verified ? ' (observed fact)' : ' (pattern match, not proven)'}`,
   );
+  if (f.feedback) out.push(`  Review:    ${f.feedback.status} — ${f.feedback.reason} (${f.feedback.updatedAt})`);
   if (f.cwe.length > 0 || f.owasp.length > 0)
     out.push(style.dim(`  Maps to:  ${[...f.cwe, ...f.owasp].join(', ')}`));
   out.push(`  ${style.green('Fix:')}      ${f.advice.summary}`);
