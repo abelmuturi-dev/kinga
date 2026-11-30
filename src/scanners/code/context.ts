@@ -35,7 +35,7 @@ function mutatingRoute(decorator: string): boolean {
 function isSafeEscaper(line: string, source: string): boolean {
   if (/DOMPurify\.sanitize\s*\(|sanitizeHtml\s*\(|escapeHtml\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(line))
     return true;
-  const aliases = [...source.matchAll(/from\s+['"](?:escape-html|markupsafe|html)['"]\s+import\s+\{?\s*escape\s+as\s+(\w+)/g)].map((m) => m[1]);
+  const aliases = [...source.matchAll(/import\s+\{\s*escape\s+as\s+(\w+)\s*\}\s+from\s+['"]escape-html['"]/g)].map((m) => m[1]);
   const pyAlias = source.match(/from\s+markupsafe\s+import\s+escape\s+as\s+(\w+)/)?.[1];
   const names = [...aliases, ...(pyAlias ? [pyAlias] : []), 'escape'];
   return names.some((name) => new RegExp('\\b' + name + '\\s*\\(').test(line)) &&
@@ -67,9 +67,7 @@ function redirectGuarded(lines: string[], sinkLine: number): boolean {
 
 function isDevelopmentOnlyDebug(source: string, project: string): boolean {
   const devClass = /class\s+DevelopmentConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*True/.test(source);
-  const productionOff =
-    /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(source) ||
-    /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(project);
+  const productionOff = /class\s+ProductionConfig\b[\s\S]{0,1200}?\bDEBUG\s*=\s*False/.test(project);
   const productionSelected =
     /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production[^'"]*['"]\]|FLASK_CONFIG[^\n]*production/i.test(project);
   return devClass && productionOff && productionSelected;
