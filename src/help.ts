@@ -16,6 +16,7 @@ Usage
   ${C} assurance <action>    SBOM, OSV, DNS, authorised subdomain/port recon, API contracts, GraphQL, Git history and compliance
   ${C} watch [dir]           Rescan a project when source files change
   ${C} fix [dir]             Preview (or --apply) safe automatic fixes
+  ${C} feedback <rule> <file> Record confirmed/not-exploitable/fixed review feedback
   ${C} init                  Create ${BRAND.configFile}
   ${C} help [command]        Help
   ${C} --version
@@ -55,6 +56,7 @@ const TOPIC_HELP: Record<string, string> = {
   explain: `${C} explain <topic>\\n\\nShows full guidance for a knowledge-base topic.`,
   baseline: `${C} baseline [dir]\\n\\nSaves fingerprints of current findings for future comparisons.`,
   assurance: `${C} assurance <benchmark|corpus|sbom|osv|dns|recon|js|api|api-probe|graphql|git-secrets|fix-preview|compare|compliance|history|rephrase> ...\\n\\nGenerate SBOMs, run fixture benchmarks, audit API contracts and GraphQL endpoints, inspect Git history, preview safe patches, compare scans and map compliance controls.`,
+  feedback: `${C} feedback <RULE-ID> <file> --status <confirmed|not-exploitable|fixed> --reason "<why>" [--line N] [--project dir]\\n\\nRecords reviewer feedback in .kinga/feedback.json. Feedback is shown on future matching findings; it does not independently verify or suppress them.`,
   fix: `${C} fix [project-directory] [--apply] [--rule ID] [-o patch] [--allow-dirty] [--list]\n\nProposes safe, mechanical fixes (TLS verification, yaml.safe_load, cookie flags, vulnerable dependency bumps, rel=noopener) as a unified diff. Nothing is written unless --apply is given; applying refuses files with uncommitted changes and re-scans to verify.`,
   watch: `${C} watch [project-directory]\\n\\nRuns a code scan and repeats it when project files change. Press Ctrl+C to stop.`,
   init: `${C} init\\n\\nWrites a starter ${BRAND.configFile}.`,
