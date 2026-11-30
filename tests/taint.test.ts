@@ -79,6 +79,19 @@ describe('AST taint analysis', () => {
     expect(sql.some((flow) => flow.class === 'sql')).toBe(true);
   });
 
+  it('does not trust a sanitizer when an alternate branch reintroduces raw input', () => {
+    const flows = analyseTaint(
+      [
+        'const value = req.query.name;',
+        'let safe = DOMPurify.sanitize(value);',
+        'if (useRaw) safe = value;',
+        'element.innerHTML = safe;',
+      ].join('\n'),
+      'sample.ts',
+    );
+    expect(flows.some((flow) => flow.class === 'xss')).toBe(true);
+  });
+
   it('tracks tainted values into SQL and DOM sinks', () => {
     const flows = analyseTaint(
       'const value = req.body.name;\ndb.query("SELECT * FROM users WHERE name = " + value);\nelement.innerHTML = value;',
