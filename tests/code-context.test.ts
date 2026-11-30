@@ -98,6 +98,18 @@ describe('code finding context', () => {
     expect(result).toHaveLength(0);
   });
 
+  it('recognises a local escaping helper by inspecting its implementation', () => {
+    const source = [
+      'function esc(value) { return DOMPurify.sanitize(value); }',
+      'element.innerHTML = esc(user_name)',
+    ].join('\n');
+    const result = contextualizeCodeFindings(
+      [finding('CODE-XSS-001', 'app.js', 2)],
+      new Map([['app.js', source]]),
+      ['app.js'],
+    );
+    expect(result).toHaveLength(0);
+  });
   it('does not report a DOM sink populated only from a static constant', () => {
     const source = [
       "const markup = '<p>static content</p>';",
