@@ -156,10 +156,10 @@ export const CODE_RULES: CodeRule[] = [
       /(?:\.(?:innerHTML|outerHTML)\s*(?:\+)?=(?!=)|\.insertAdjacentHTML\(|document\.write(?:ln)?\()/,
     appliesTo: (p) => JS(p) || templates(p),
     accept: (line) => {
-      const rhs = line
-        .split(/=(?!=)/)
-        .slice(1)
-        .join('=');
+      const assignment = line.split(/=(?!=)/);
+      const lhs = assignment[0] ?? '';
+      const rhs = assignment.slice(1).join('=');
+      if (/\\b(?:session(?:_id|_key|_token)?|sid)\\b/i.test(lhs)) return false;
       return (
         !/^\s*(\/\/|\*)/.test(line) &&
         !/=\s*(['"`])\s*\1\s*;?\s*$/.test(line) &&
