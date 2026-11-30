@@ -56,6 +56,8 @@ function parseSuppressions(value: unknown): FindingSuppression[] {
       typeof target !== 'string' ||
       target.trim() === '' ||
       path.isAbsolute(target) ||
+      /^[A-Za-z]:/.test(target) ||
+      target.startsWith(String.fromCharCode(92)) ||
       target.split('/').includes('..') ||
       target.split(String.fromCharCode(92)).includes('..')
     )
