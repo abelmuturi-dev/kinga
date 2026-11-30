@@ -1,5 +1,5 @@
 import { BRAND } from '../../brand.js';
-import type { RawFinding, TargetSummary } from '../../core/types.js';
+import type { FindingFeedback, RawFinding, TargetSummary } from '../../core/types.js';
 import type { Runner } from '../../platform/exec.js';
 import { safeGitArgs, safeGitEnv } from '../../project/git.js';
 import { RepoIndex } from '../../repo/index.js';
@@ -23,6 +23,50 @@ export interface CodeScanOptions {
 }
 
 export const DEFAULT_CODE_OPTIONS = { maxFileBytes: 400_000 };
+
+async function loadFindingFeedback(
+  root: string,
+  maxBytes: number,
+): Promise<{ entries: Array<{ rule: string; target: string; line?: number; feedback: FindingFeedback }>; note?: string }> {
+  try {
+    const raw = (await readTextFile(root, '.kinga/feedback.json', { maxBytes })).text;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      !('entries' in parsed) ||
+      !Array.isArray((parsed as { entries?: unknown }).entries)
+    )
+      return { entries: [], note: 'Finding feedback file is invalid; review statuses were not applied.' };
+    const entries = (parsed as { entries: unknown[] }).entries.flatMap((item) => {
+      if (typeof item !== 'object' || item === null) return [];
+      const value = item as Record<string, unknown>;
+      if (
+        typeof value['rule'] !== 'string' ||
+        typeof value['target'] !== 'string' ||
+        typeof value['status'] !== 'string' ||
+        !['confirmed', 'not-exploitable', 'fixed'].includes(value['status']) ||
+        typeof value['reason'] !== 'string' ||
+        typeof value['updatedAt'] !== 'string'
+      )
+        return [];
+      return [{
+        rule: value['rule'],
+        target: value['target'],
+        ...(typeof value['line'] === 'number' ? { line: value['line'] } : {}),
+        feedback: {
+          status: value['status'] as FindingFeedback['status'],
+          reason: value['reason'],
+          updatedAt: value['updatedAt'],
+        },
+      }];
+    });
+    return { entries };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { entries: [] };
+    return { entries: [], note: 'Finding feedback file could not be read; review statuses were not applied.' };
+  }
+}
 
 export interface CodeScanOutput {
   findings: RawFinding[];
@@ -283,6 +327,17 @@ export async function runCodeScan(
   const deps = await scanDependencies(index, options.advisories);
   findings.push(...deps.findings);
 
+  const feedback = await loadFindingFeedback(inventory.root, options.maxFileBytes);
+  for (const finding of findings) {
+    const entry = feedback.entries.find(
+      (item) =>
+        item.rule === finding.rule &&
+        item.target === finding.target &&
+        (item.line === undefined || item.line === finding.line),
+    );
+    if (entry) finding.feedback = entry.feedback;
+  }
+
   return {
     findings,
     index,
@@ -297,7 +352,7 @@ export async function runCodeScan(
       manifests: deps.manifests,
       truncated: inventory.truncated,
       suppressed,
-      notes: deps.notes,
+      notes: [...deps.notes, ...(feedback.note ? [feedback.note] : [])],
     },
   };
 }
