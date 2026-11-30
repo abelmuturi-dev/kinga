@@ -14,6 +14,7 @@ export interface RemediationPreview {
   line: number;
   safe: true;
   explanation: string;
+  assumptions?: string[];
   patch: string;
 }
 
@@ -334,6 +335,7 @@ export function previewSafeRemediation(
     line: edit.line,
     safe: true,
     explanation: `${edit.explanation} Review the diff before applying.`,
+    ...(edit.assumptions ? { assumptions: edit.assumptions } : {}),
     patch: unifiedDiff(filePath, source, [edit]),
   };
 }
