@@ -23,7 +23,7 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
 }
 
 function hasBearerAuthentication(block: string): boolean {
-  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)/i.test(block);
+  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)|@[\w.]*?(?:bearer_required|token_required|jwt_required|admin_token_required|require_bearer|require_admin_token)\b|(?:verify_bearer_token|require_admin_token)\s*\(/i.test(block);
 }
 
 function mutatingRoute(decorator: string): boolean {
@@ -145,12 +145,15 @@ export function contextualizeCodeFindings(
     if (finding.rule === 'CODE-XSS-001' && source && finding.line !== undefined) {
       const line = lines[finding.line - 1] ?? '';
       if (isSafeEscaper(line, source)) continue;
-      const staticValue = line.match(/(?:innerHTML|outerHTML)\\s*=\\s*([A-Za-z_$][\\w$]*)/i)?.[1];
-      if (
+      const staticValue = line.match(/(?:innerHTML|outerHTML)\s*=\s*([A-Za-z_$][\w$]*)/i)?.[1];
+      const staticDefinition =
         staticValue &&
-        new RegExp('\\\\bconst\\\\s+' + staticValue + '\\\\s*=\\\\s*([\\\x27\\\x22\\\x60])[^$]*?\\\\1').test(source)
-      )
-        continue;
+        source.split(/\r?\n/).some((candidate) => {
+          const declaration = candidate.match(/^\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*(['"\x60])[^$]*\2\s*;?\s*$/);
+          return declaration?.[1] === staticValue;
+        });
+      if (staticDefinition) continue;
+
       if (/\b(?:esc|escape|escapeHTML)\s*\(/i.test(line)) {
         finding.title = 'HTML sink uses a helper whose escaping must be verified';
         finding.severity = 'low';
