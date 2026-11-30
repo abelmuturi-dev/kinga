@@ -6,7 +6,7 @@ import { RepoIndex } from '../../repo/index.js';
 import { languageOf } from '../../repo/languages.js';
 import { readTextFile } from '../../repo/read.js';
 import { isTestFile } from '../../repo/tests-map.js';
-import { findSecretTokens } from '../../security/redact.js';
+import { findSecretTokens, redact } from '../../security/redact.js';
 import { mapLimit } from '../../util/concurrency.js';
 import { scanDependencies } from '../deps/scan.js';
 import type { AdvisoryDb } from '../deps/advisories.js';
@@ -74,6 +74,7 @@ export async function runCodeScan(
   await index.refresh();
   const { inventory } = index;
   const findings: RawFinding[] = [];
+  const sourceByPath = new Map<string, string>();
   const rules = [...CODE_RULES, ...(options.extraRules ?? [])];
   const targets = inventory.files.filter(
     (f) => scannable(f.path) && f.size <= options.maxFileBytes,
@@ -89,6 +90,7 @@ export async function runCodeScan(
     try {
       text = (await readTextFile(inventory.root, file.path, { maxBytes: options.maxFileBytes }))
         .text;
+      sourceByPath.set(file.path, text);
     } catch {
       skipped++;
       return;
@@ -128,6 +130,7 @@ export async function runCodeScan(
           line: i + 1,
           evidence: rule.maskValue ? mask(line, m) : clip(line),
           verified: false,
+          analysisPath: 'Line-based rule match; no control-flow or runtime analysis.',
           verification:
             'Pattern match on the source line. The surrounding code was not executed or data-flow analysed, so confirm that attacker-controlled data really reaches this line.',
         });
@@ -167,6 +170,7 @@ export async function runCodeScan(
       line: flow.line,
       evidence: flow.evidence,
       verified: false,
+      analysisPath: 'TypeScript AST taint trace; interprocedural and cross-file, but heuristic.',
       verification: `Heuristic data-flow trace, not proof: ${flow.trace.join(' → ')}. The analysis does not understand validation branches, so confirm that nothing between input and sink neutralises the value.`,
       facts: {
         taintClass: flow.class,
@@ -204,6 +208,7 @@ export async function runCodeScan(
         line: flow.line,
         evidence: flow.evidence,
         verified: false,
+        analysisPath: 'Single-file variable taint trace; text-based and without control-flow analysis.',
         verification:
           'Heuristic variable-tracking trace within one file, not proof. It does not follow functions or understand validation branches, so confirm that nothing neutralises the value before the sink.',
         facts: { taintClass: flow.class, interprocedural: false, crossFile: false },
@@ -241,6 +246,7 @@ export async function runCodeScan(
       line: lineNo,
       evidence: `${first.preview}${found.length > 1 ? ` (+${found.length - 1} more in this file)` : ''}; value not shown`,
       verified: false,
+      analysisPath: 'Credential-format detector; secret validity and use were not tested.',
       verification:
         'The text matches a known credential format. Kinga never tests whether a secret is live.',
     });
@@ -249,6 +255,22 @@ export async function runCodeScan(
   // Project-level: secret files, Docker, Kubernetes, Terraform, CI.
   findings.push(...(await secretFileFindings(index, run, env)));
   findings.push(...(await configFindings(index)));
+
+  // Attach a small, redacted source window to make every code candidate reviewable.
+  // Do not include raw source values in reports: redact credentials before storing context.
+  for (const finding of findings) {
+    const source = sourceByPath.get(finding.target);
+    if (!source || finding.line === undefined) continue;
+    const lines = source.split(/\r?\n/);
+    const start = Math.max(1, finding.line - 2);
+    const end = Math.min(lines.length, finding.line + 2);
+    finding.sourceContext = {
+      startLine: start,
+      endLine: end,
+      lines: lines.slice(start - 1, end).map((line) => redact(line).slice(0, 240)),
+    };
+    finding.analysisPath ??= 'Configuration or project-level check; inspect the stated evidence and deployment context.';
+  }
 
   // Dependencies.
   const deps = await scanDependencies(index, options.advisories);
