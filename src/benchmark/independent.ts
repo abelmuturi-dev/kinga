@@ -40,7 +40,13 @@ export function evaluateHeldOutBenchmark(
 ): HeldOutBenchmarkReport {
   const ids = new Set<string>();
   for (const item of cases) {
-    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id || ids.has(item.id)) {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      typeof item.id !== 'string' ||
+      !item.id ||
+      ids.has(item.id)
+    ) {
       throw new Error('Held-out benchmark contains an invalid or duplicate case ID.');
     }
     ids.add(item.id);
