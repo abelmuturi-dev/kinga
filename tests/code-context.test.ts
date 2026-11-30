@@ -56,6 +56,9 @@ describe('code finding context', () => {
     expect(matches('CODE-SEC-001', 'app.py', "API_TOKEN = 'Xk29fj38dkQpz01'")).toBe(true);
   });
 
+  it('recognises high-entropy lowercase token values as possible credentials', () => {
+    expect(matches('CODE-SEC-001', 'app.py', "api_token = 'abcdef1234567890'")).toBe(true);
+  });
   it('reports global CSRF disablement separately from bearer-authenticated API routes', () => {
     const config = 'WTF_CSRF_ENABLED = False';
     const routes = [
