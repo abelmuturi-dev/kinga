@@ -104,6 +104,37 @@ describe('code finding context', () => {
     expect(result[0]?.verification).toContain('do not protect cookie-authenticated browser forms');
   });
 
+  it('does not let one bearer API exemption hide a separate unprotected CSRF exemption', () => {
+    const routes = [
+      'def require_admin_token(fn):',
+      '    def wrapped(*args, **kwargs):',
+      "        authorization = request.headers.get('Authorization', '')",
+      "        if not authorization.startswith('Bearer '): abort(401)",
+      '        return fn(*args, **kwargs)',
+      '    return wrapped',
+      '',
+      '@csrf.exempt',
+      '@require_admin_token',
+      "@app.route('/admin', methods=['POST'])",
+      'def admin_api():',
+      '    return update_admin()',
+      '',
+      '@csrf.exempt',
+      "@app.route('/public', methods=['POST'])",
+      'def public_action():',
+      '    return update_public()',
+    ].join('\n');
+    const result = contextualizeCodeFindings(
+      [finding('CODE-AUT-003', 'routes.py', 14)],
+      new Map([['routes.py', routes]]),
+      ['routes.py'],
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0]?.title).toContain('without verified bearer authentication');
+    expect(result[0]?.severity).toBe('medium');
+    expect(result[0]?.confidence).toBe('low');
+  });
+
   it('does not report a DOM sink when a recognised MarkupSafe alias escapes the value', () => {
     const source = [
       'from markupsafe import escape as esc',
