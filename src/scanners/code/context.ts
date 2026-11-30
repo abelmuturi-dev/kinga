@@ -14,14 +14,14 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
       starts.push(i);
   }
   return starts.map((start, index) => {
-    const defIndex = lines.findIndex((line, i) => i >= start && /^\\s*def\\s+\\w+/.test(line));
+    const defIndex = lines.findIndex((line, i) => i >= start && /^\s*def\s+\w+/.test(line));
     const end = defIndex < 0
       ? (starts[index + 1] ?? Math.min(lines.length, start + 100))
-      : (lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\\s+\\w+/.test(line)) < 0
+      : (lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\s+\w+/.test(line)) < 0
           ? lines.length
-          : lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\\s+\\w+/.test(line)));
+      : (lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\s+\w+/.test(line)) < 0
     const block = lines.slice(Math.max(0, start - 4), end);
-    return { decorator: lines.slice(Math.max(0, start - 4), start + 1).join('\\n'), text: block.join('\\n') };
+    return { decorator: lines.slice(Math.max(0, start - 4), start + 1).join('\n'), text: block.join('\n') };
   });
 }
 
