@@ -78,6 +78,7 @@ export function renderMarkdown(result: ScanResult): string {
     out.push(`- **Where:** \`${where(f)}\``);
     out.push(`- **Evidence:** ${f.evidence.replace(/`/g, "'")}`);
     if (f.analysisPath) out.push(`- **Analysis path:** ${f.analysisPath}`);
+    if (f.feedback) out.push(`- **Review status:** ${f.feedback.status} — ${f.feedback.reason} (updated ${f.feedback.updatedAt})`);
     if (f.sourceContext) {
       out.push(
         '',
