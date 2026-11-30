@@ -62,6 +62,13 @@ describe('code finding context', () => {
   it('reports global CSRF disablement separately from bearer-authenticated API routes', () => {
     const config = 'WTF_CSRF_ENABLED = False';
     const routes = [
+      'def require_admin_token(fn):',
+      '    def wrapped(*args, **kwargs):',
+      "        authorization = request.headers.get('Authorization', '')",
+      "        if not authorization.startswith('Bearer '): abort(401)",
+      '        return fn(*args, **kwargs)',
+      '    return wrapped',
+      '',
       "@app.route('/submit', methods=['POST'])",
       'def submit_form():',
       '    return save_form()',
