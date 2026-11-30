@@ -75,6 +75,10 @@ export interface RawFinding {
   /** True only for directly observed facts (a header that is absent, a file that is served). */
   verified: boolean;
   verification: string;
+  /** Static-analysis route used to produce the candidate, for transparent review. */
+  analysisPath?: string;
+  /** Redacted source lines around the sink or matched line. */
+  sourceContext?: { startLine: number; endLine: number; lines: string[] };
   tags?: string[];
   /** Extra structured facts other engine stages can use (never shown verbatim). */
   facts?: Record<string, string | number | boolean>;
