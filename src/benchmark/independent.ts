@@ -40,7 +40,9 @@ export function evaluateHeldOutBenchmark(
 ): HeldOutBenchmarkReport {
   const ids = new Set<string>();
   for (const item of cases) {
-    if (!item.id || ids.has(item.id)) throw new Error(`Duplicate held-out case ID: ${item.id}`);
+    if (!item.id || ids.has(item.id)) {
+      throw new Error(`Duplicate held-out case ID: ${item.id}`);
+    }
     ids.add(item.id);
     if (
       item.split !== 'held-out' ||
@@ -52,7 +54,9 @@ export function evaluateHeldOutBenchmark(
       !item.reviewerId.trim() ||
       !Number.isFinite(Date.parse(item.adjudicatedAt))
     ) {
-      throw new Error(`Held-out case ${item.id} has incomplete provenance or adjudication metadata.`);
+      throw new Error(
+        `Held-out case ${item.id} has incomplete provenance or adjudication metadata.`,
+      );
     }
     if (item.disposition === 'included' && !item.blindAdjudication) {
       throw new Error(`Held-out case ${item.id} must be blindly adjudicated before scoring.`);
@@ -61,7 +65,9 @@ export function evaluateHeldOutBenchmark(
   const included = cases.filter((item) => item.disposition === 'included');
   const group = (key: (item: HeldOutCase) => string): Record<string, BenchmarkMetrics> => {
     const groups = new Map<string, HeldOutCase[]>();
-    for (const item of included) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+    for (const item of included) {
+      groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+    }
     return Object.fromEntries(
       [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([name, items]) => [
         name,
