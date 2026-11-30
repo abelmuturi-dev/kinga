@@ -18,7 +18,7 @@ Feedback is stored in `.kinga/feedback.json` and shown on later matching finding
 
 ## Add an expiring suppression
 
-For a confirmed false positive that should be hidden temporarily, add an exact suppression to `${BRAND.configFile}`:
+For a confirmed false positive that should be hidden temporarily, add an exact suppression to `kinga.config.json`:
 
 ```json
 {
