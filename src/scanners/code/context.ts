@@ -14,7 +14,13 @@ function lineWindow(
 function routeWindows(
   lines: string[],
   file: string,
-): Array<{ text: string; decorator: string; file: string; startLine: number; decoratorStartLine: number }> {
+): Array<{
+  text: string;
+  decorator: string;
+  file: string;
+  startLine: number;
+  decoratorStartLine: number;
+}> {
   const starts: number[] = [];
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*@\w[\w.]*\.(?:route|get|post|put|patch|delete|options)\b/.test(lines[i] ?? ''))
@@ -330,8 +336,7 @@ export function contextualizeCodeFindings(
             mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text, project),
         ).length;
         const bearerApis = routes.filter(
-          (route) =>
-            mutatingRoute(route.decorator) && hasBearerAuthentication(route.text, project),
+          (route) => mutatingRoute(route.decorator) && hasBearerAuthentication(route.text, project),
         ).length;
         finding.title = 'Global CSRF protection disabled for the application';
         finding.severity = browserMutations > 0 ? 'high' : 'medium';
