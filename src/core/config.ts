@@ -52,7 +52,7 @@ function parseSuppressions(value: unknown): FindingSuppression[] {
     const { rule, target, line, reason, expires } = item;
     if (typeof rule !== 'string' || !/^[A-Z][A-Z0-9-]{2,}$/.test(rule))
       throw new UserError(where + '.rule must be a rule id.');
-    if (typeof target !== 'string' || target.trim() === '' || path.isAbsolute(target) || target.split(/[\\\\/]/).includes('..'))
+    if (typeof target !== 'string' || target.trim() === '' || path.isAbsolute(target) || target.split(/[\\/]/).includes('..'))
       throw new UserError(where + '.target must be a safe project-relative path.');
     if (line !== undefined && (!Number.isInteger(line) || (line as number) < 1))
       throw new UserError(where + '.line must be a positive integer.');
