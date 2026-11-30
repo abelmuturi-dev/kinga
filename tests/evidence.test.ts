@@ -24,7 +24,7 @@ describe('finding evidence levels', () => {
   it('reserves direct observation for facts the scanner actually observed', () => {
     expect(
       evidenceLevelOf({ verified: true, analysisPath: 'HTTP response header inspection.' }),
-    ).toBe('runtime-observed');
+    ).toBe('direct-observation');
   });
 
   it('uses plain labels that do not imply exploitability', () => {
