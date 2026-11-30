@@ -38,6 +38,15 @@ describe('code finding context', () => {
     ).toBe(false);
   });
 
+  it('does not classify a session identifier hash as password storage', () => {
+    expect(
+      matches(
+        'CODE-CRY-005',
+        'app.py',
+        'session_id = hashlib.sha256(user.password_hash).hexdigest()',
+      ),
+    ).toBe(false);
+  });
   it('still detects a fast hash applied directly to a password value', () => {
     expect(
       matches(
