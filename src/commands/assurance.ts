@@ -65,6 +65,8 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
         'CODE-TAINT-005',
         'CODE-TAINT-006',
         'CODE-TAINT-007',
+        'CODE-TAINT-008',
+        'CODE-TAINT-009',
       ]);
       ctx.print(JSON.stringify(report, null, 2));
       return 0;
