@@ -129,6 +129,8 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
   out.push(`  Where:    ${where(f)}`);
   out.push(`  Evidence: ${f.evidence}`);
   if (f.analysisPath) out.push(`  Analysis:  ${f.analysisPath}`);
+  if (f.facts && Object.keys(f.facts).length > 0)
+    out.push(`  Context:   ${Object.entries(f.facts).map(([key, value]) => `${key}=${value}`).join(', ')}`);
   if (f.sourceContext) {
     out.push('  Source:');
     f.sourceContext.lines.forEach((line, i) => out.push(`    ${String(f.sourceContext!.startLine + i).padStart(4)} | ${line}`));
