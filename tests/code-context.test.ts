@@ -96,7 +96,7 @@ describe('code finding context', () => {
     const source = [
       "const markup = '<p>static content</p>';",
       'element.innerHTML = markup',
-    ].join('\\n');
+    ].join('\n');
     const result = contextualizeCodeFindings(
       [finding('CODE-XSS-001', 'app.js', 2)],
       new Map([['app.js', source]]),
