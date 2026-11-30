@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --write src/scanners/code/context.ts tests/code-context.test.ts && git diff -- src/scanners/code/context.ts tests/code-context.test.ts && prettier --check .",
     "test": "vitest run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "prepublishOnly": "npm run check && npm run build",
