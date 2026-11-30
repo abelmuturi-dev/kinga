@@ -130,15 +130,22 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
   out.push(`  Evidence: ${f.evidence}`);
   if (f.analysisPath) out.push(`  Analysis:  ${f.analysisPath}`);
   if (f.facts && Object.keys(f.facts).length > 0)
-    out.push(`  Context:   ${Object.entries(f.facts).map(([key, value]) => `${key}=${value}`).join(', ')}`);
+    out.push(
+      `  Context:   ${Object.entries(f.facts)
+        .map(([key, value]) => `${key}=${value}`)
+        .join(', ')}`,
+    );
   if (f.sourceContext) {
     out.push('  Source:');
-    f.sourceContext.lines.forEach((line, i) => out.push(`    ${String(f.sourceContext!.startLine + i).padStart(4)} | ${line}`));
+    f.sourceContext.lines.forEach((line, i) =>
+      out.push(`    ${String(f.sourceContext!.startLine + i).padStart(4)} | ${line}`),
+    );
   }
   out.push(
     `  Certainty: ${f.confidence}${f.verified ? ' (observed fact)' : ' (pattern match, not proven)'}`,
   );
-  if (f.feedback) out.push(`  Review:    ${f.feedback.status} — ${f.feedback.reason} (${f.feedback.updatedAt})`);
+  if (f.feedback)
+    out.push(`  Review:    ${f.feedback.status} — ${f.feedback.reason} (${f.feedback.updatedAt})`);
   if (f.cwe.length > 0 || f.owasp.length > 0)
     out.push(style.dim(`  Maps to:  ${[...f.cwe, ...f.owasp].join(', ')}`));
   out.push(`  ${style.green('Fix:')}      ${f.advice.summary}`);
