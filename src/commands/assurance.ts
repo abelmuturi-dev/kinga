@@ -54,7 +54,16 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
       }
       const report = evaluateHeldOutBenchmark(
         (dataset as { cases: HeldOutCase[] }).cases,
-        CODE_RULES.map((rule) => rule.id),
+        [
+          ...CODE_RULES.map((rule) => rule.id),
+          'CODE-TAINT-001',
+          'CODE-TAINT-002',
+          'CODE-TAINT-003',
+          'CODE-TAINT-004',
+          'CODE-TAINT-005',
+          'CODE-TAINT-006',
+          'CODE-TAINT-007',
+        ],
       );
       ctx.print(JSON.stringify(report, null, 2));
       return 0;
