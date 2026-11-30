@@ -345,7 +345,8 @@ function withHop(taint: Taint, hop: string, crossFile = false): Taint {
 
 function markSafe(taint: Taint, cls: TaintClass): Taint {
   const out: Taint = new Map();
-  for (const [k, v] of taint) out.set(k, { ...v, safeFor: [...new Set([...(v.safeFor ?? []), cls])] });
+  for (const [k, v] of taint)
+    out.set(k, { ...v, safeFor: [...new Set([...(v.safeFor ?? []), cls])] });
   return out;
 }
 
@@ -997,7 +998,8 @@ class FunctionAnalysis {
     if (ts.isObjectLiteralExpression(node))
       return union(
         ...node.properties.map((property) => {
-          if (ts.isPropertyAssignment(property)) return this.taintForSink(property.initializer, cls);
+          if (ts.isPropertyAssignment(property))
+            return this.taintForSink(property.initializer, cls);
           if (ts.isShorthandPropertyAssignment(property)) return this.lookup(property.name.text);
           if (ts.isSpreadAssignment(property)) return this.taintForSink(property.expression, cls);
           return undefined;
@@ -1433,7 +1435,8 @@ class FunctionAnalysis {
       if (ts.isIdentifier(left)) this.assign(left.text, right, plain);
       else if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) {
         const property = ts.isPropertyAccessExpression(left) ? left.name.text : '';
-        if (/^(?:innerHTML|outerHTML)$/.test(property)) this.report('xss', property, node, this.taintForSink(node.right, 'xss'));
+        if (/^(?:innerHTML|outerHTML)$/.test(property))
+          this.report('xss', property, node, this.taintForSink(node.right, 'xss'));
         else if (
           /^(?:href)$/.test(property) &&
           /location$/.test(left.expression.getText(this.source))
@@ -1501,7 +1504,12 @@ class FunctionAnalysis {
       node.initializer
     ) {
       // kinga-ignore-next-line: the analyser names this React sink in order to detect it
-      this.report('xss', 'dangerouslySetInnerHTML', node, this.taintForSink(node.initializer, 'xss'));
+      this.report(
+        'xss',
+        'dangerouslySetInnerHTML',
+        node,
+        this.taintForSink(node.initializer, 'xss'),
+      );
     }
 
     if (ts.isNewExpression(node)) {
