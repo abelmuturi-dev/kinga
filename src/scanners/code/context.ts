@@ -313,8 +313,8 @@ export function contextualizeCodeFindings(
             mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text, project),
         ).length;
         const bearerApis = routes.filter(
-            (route) =>
-              mutatingRoute(route.decorator) && hasBearerAuthentication(route.text, project),
+          (route) =>
+            mutatingRoute(route.decorator) && hasBearerAuthentication(route.text, project),
         ).length;
         finding.title = 'Global CSRF protection disabled for the application';
         finding.severity = browserMutations > 0 ? 'high' : 'medium';
