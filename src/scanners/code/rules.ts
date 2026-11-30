@@ -256,10 +256,12 @@ export const CODE_RULES: CodeRule[] = [
       /(?:\b(?:password|password_hash|hashed_password)\s*[:=](?!=)\s*(?:hashlib\.(?:md5|sha1|sha256)|crypto\.createHash\(\s*['"](?:md5|sha1|sha256)['"])|(?:hashlib\.(?:md5|sha1|sha256)|createHash\(\s*['"](?:md5|sha1|sha256)['"]\))\s*[.(]\s*(?:\w+\.)?password|\bmd5\(\s*\$_(?:POST|GET|REQUEST)\[\s*['"]pass)/i,
     appliesTo: anyCode,
     accept: (line) => {
-      const rhs = line
-        .split(/=(?!=)/)
-        .slice(1)
-        .join('=');
+      if (/\b(?:password|password_hash|hashed_password)\s*(?:==|!=|<=|>=)/i.test(line))
+        return false;
+      const assignment = line.split(/=(?!=)/);
+      const lhs = assignment[0] ?? '';
+      const rhs = assignment.slice(1).join('=');
+      if (/\b(?:session(?:_id|_key|_token)?|sid)\b/i.test(lhs)) return false;
       if (
         /\b(?:session(?:_id|_key)?|password_hash|hashed_password|stored_hash|existing_hash)\b/i.test(
           rhs,
