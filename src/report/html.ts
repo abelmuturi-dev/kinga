@@ -1,5 +1,6 @@
 import type { Finding, ScanResult, Severity } from '../core/types.js';
 import { SEVERITIES } from '../core/types.js';
+import { evidenceLevelOf, EVIDENCE_LEVEL_LABELS } from '../core/evidence.js';
 import { BRAND } from '../brand.js';
 import { countBySeverity, grade, postureScore, targetLabel, where } from './common.js';
 
@@ -52,7 +53,7 @@ function findingBlock(f: Finding): string {
             .join(', '),
         )}</span>`
       : ''
-  }${f.sourceContext ? `<b>Source context</b><pre><code>${esc(f.sourceContext.lines.map((line, i) => `${f.sourceContext!.startLine + i} | ${line}`).join('\n'))}</code></pre>` : ''}<b>Certainty</b><span>${f.confidence} — ${f.verified ? 'observed fact' : 'pattern match, not proven'}</span>${f.feedback ? `<b>Review status</b><span>${esc(f.feedback.status)} — ${esc(f.feedback.reason)} (${esc(f.feedback.updatedAt)})</span>` : ''}${f.cwe.length + f.owasp.length ? `<b>Standards</b><span>${esc([...f.cwe, ...f.owasp].join(', '))}</span>` : ''}</div>
+  }${f.sourceContext ? `<b>Source context</b><pre><code>${esc(f.sourceContext.lines.map((line, i) => `${f.sourceContext!.startLine + i} | ${line}`).join('\n'))}</code></pre>` : ''}<b>Evidence level</b><span>${esc(EVIDENCE_LEVEL_LABELS[evidenceLevelOf(f)])}</span><b>Certainty</b><span>${f.confidence} — ${f.verified ? 'observed fact' : 'not runtime verified'}</span>${f.feedback ? `<b>Review status</b><span>${esc(f.feedback.status)} — ${esc(f.feedback.reason)} (${esc(f.feedback.updatedAt)})</span>` : ''}${f.cwe.length + f.owasp.length ? `<b>Standards</b><span>${esc([...f.cwe, ...f.owasp].join(', '))}</span>` : ''}</div>
 <p><strong>Fix:</strong> ${esc(f.advice.summary)}</p><p>${esc(f.advice.why)}</p>
 ${f.advice.steps.length ? `<ol>${f.advice.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${examples}
 <p><strong>Verify:</strong> ${esc(f.advice.verify)}</p>
