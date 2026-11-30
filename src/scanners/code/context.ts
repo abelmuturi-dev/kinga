@@ -62,8 +62,10 @@ function isSafeEscaper(line: string, source: string): boolean {
   if (/DOMPurify\.sanitize\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(line))
     return true;
   if (
-    /import\s+\{\s*escape\s+as\s+\w+\s*\}\s+from\s+['"]escape-html['"]/i.test(source) &&
-    /(?:\bescape\b|\besc\b)\s*\(/i.test(line)
+    (/import\s+\{\s*escape\s+as\s+\w+\s*\}\s+from\s+['"]escape-html['"]/i.test(source) &&
+      /(?:\bescape\b|\besc\b)\s*\(/i.test(line)) ||
+    (/import\s+escapeHtml\s+from\s+['"]escape-html['"]/i.test(source) &&
+      /\bescapeHtml\s*\(/i.test(line))
   )
     return true;
   if (
