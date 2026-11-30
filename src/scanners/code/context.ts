@@ -90,7 +90,7 @@ export function contextualizeCodeFindings(
 ): RawFinding[] {
   const project = [...sources.values()].join('\n');
   const render = renderDeployment(paths, project);
-  const projectRoutes = [...sources.values()].flatMap((text) => routeWindows(text.split(/\\r?\\n/)));
+  const projectRoutes = [...sources.values()].flatMap((text) => routeWindows(text.split(/\r?\n/)));
   const result: RawFinding[] = [];
 
   for (const finding of findings) {
