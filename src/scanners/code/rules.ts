@@ -418,7 +418,7 @@ export const CODE_RULES: CodeRule[] = [
     domain: 'code',
     category: 'authentication',
     pattern:
-      /(?:@csrf_exempt|csrf\(\)\.disable\(\)|\.csrf\(\s*\)\s*\.disable|http\.csrf\(\)\.disable|\.antMatchers\([^)]*\)\.permitAll\(\)\.anyRequest\(\)\.permitAll|WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False|SecurityContext\.setAuthentication\(null|\[AllowAnonymous\]\s*\n?\s*\[HttpPost|app\.disable\(\s*['"]x-powered-by['"]\s*\)\s*;?\s*\/\/\s*TODO|verify_csrf_token\s*=\s*false|skip_before_action\s*:verify_authenticity_token|protect_from_forgery\s+with:\s*:null_session)/,
+      /(?:@csrf_exempt|csrf\(\)\.disable\(\)|\.csrf\(\s*\)\s*\.disable|http\.csrf\(\)\.disable|\.antMatchers\([^)]*\)\.permitAll\(\)\.anyRequest\(\)\.permitAll|^\s*(?:WTF_CSRF_ENABLED|CSRF_ENABLED)\s*=\s*False\b|(?:app|config)\.config\.update\([^)]*WTF_CSRF_ENABLED\s*=\s*False|(?:app|config)\.config\[['"]WTF_CSRF_ENABLED['"]\]\s*=\s*False|['"]WTF_CSRF_ENABLED['"]\s*:\s*False|SecurityContext\.setAuthentication\(null|\[AllowAnonymous\]\s*\n?\s*\[HttpPost|app\.disable\(\s*['"]x-powered-by['"]\s*\)\s*;?\s*\/\/\s*TODO|verify_csrf_token\s*=\s*false|skip_before_action\s*:verify_authenticity_token|protect_from_forgery\s+with:\s*:null_session)/,
     appliesTo: anyCode,
   },
   {
