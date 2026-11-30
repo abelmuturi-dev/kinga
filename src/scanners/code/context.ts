@@ -72,8 +72,7 @@ function helperEnforcesBearer(project: string, helper: string): boolean {
   const body = lines.slice(start, next < 0 ? lines.length : next).join('\n');
   const credentialRead = /Authorization/i.test(body);
   const bearerCheck = /\bBearer\b|verify_bearer_token\s*\(/i.test(body);
-  const rejection =
-    /(?:startswith|split|abort\s*\(|raise\b|\b401\b|\b403\b|return\s+(?:False|None))/i.test(body);
+  const rejection = /(?:abort\s*\(|raise\b|\b401\b|\b403\b|return\s+(?:False|None))/i.test(body);
   return credentialRead && bearerCheck && rejection;
 }
 
@@ -83,7 +82,7 @@ function hasBearerAuthentication(block: string, project: string): boolean {
   if (
     /Authorization/i.test(block) &&
     /\bBearer\b/i.test(block) &&
-    /(?:startswith|split|abort\s*\(|raise\b|\b401\b|\b403\b)/i.test(block)
+    /(?:abort\s*\(|raise\b|\b401\b|\b403\b)/i.test(block)
   )
     return true;
   const helperNames = [
