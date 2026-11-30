@@ -112,6 +112,7 @@ describe('code scan', () => {
       [
         'import os',
         'import subprocess',
+        'import shlex',
         'from flask import request',
         'from markupsafe import Markup',
         'import markupsafe',
@@ -120,6 +121,8 @@ describe('code scan', () => {
         '    query = f"SELECT * FROM users WHERE name = \'{value}\'"',
         '    cursor.execute(query)',
         '    os.system(value)',
+        '    os.system(shlex.quote(value))',
+        '    subprocess.run(value, shell=True)',
         '    subprocess.run(value, shell=False)',
         '    Markup(value)',
         '    Markup(markupsafe.escape(value))',
@@ -137,7 +140,16 @@ describe('code scan', () => {
     ).toBe(true);
   });
 
-  it('flags Python exec() but skips test files', async () => {
+  it('reports incomplete Python parser coverage instead of claiming a complete analysis', async () => {
+    await put('src/broken.py', 'def handler(:\n    pass\n');
+    const r = await run();
+    const summary = r.targets.find((target) => target.kind === 'project');
+    expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain(
+      'Python parser coverage incomplete for src/broken.py',
+    );
+  });
+
+
     await put('a.py', 'exec(code_from_user)\n');
     await put('tests/test_a.py', 'exec(code_from_user)\n');
     const r = await run();
