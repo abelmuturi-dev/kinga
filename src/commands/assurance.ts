@@ -2,7 +2,10 @@ import { homedir } from 'node:os';
 import { corpusCommand } from './corpus.js';
 import { CODE_RULES } from '../scanners/code/rules.js';
 import { evaluateBenchmark } from '../benchmark/metrics.js';
-import { evaluateHeldOutBenchmark, type HeldOutCase } from '../benchmark/independent.js';
+import {
+  evaluateHeldOutBenchmark,
+  type HeldOutCase,
+} from '../benchmark/independent.js';
 import { runRuleFixtureBenchmark, RULE_FIXTURES } from '../benchmark/fixtures.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -37,12 +40,16 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
   if (action === 'benchmark') {
     if (rest[0] === '--heldout') {
       if (!rest[1] || rest.length > 2)
-        throw new UsageError('Usage: kinga assurance benchmark --heldout <adjudicated-dataset.json>');
+        throw new UsageError(
+          'Usage: kinga assurance benchmark --heldout <adjudicated-dataset.json>',
+        );
       let dataset: unknown;
       try {
         dataset = JSON.parse(await fs.readFile(path.resolve(ctx.cwd, rest[1]), 'utf8'));
       } catch {
-        throw new UserError('Could not read held-out benchmark JSON. Check the path and JSON syntax.');
+        throw new UserError(
+          'Could not read held-out benchmark JSON. Check the path and JSON syntax.',
+        );
       }
       if (
         typeof dataset !== 'object' ||
