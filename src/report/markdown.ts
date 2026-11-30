@@ -2,7 +2,8 @@ import type { ScanResult } from '../core/types.js';
 import { grade, postureScore, summaryLine, targetLabel, where } from './common.js';
 
 function fence(language: string, code: string): string[] {
-  const ticks = code.includes('```') ? '````' : '```';
+  const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((match) => match[0].length));
+  const ticks = '`'.repeat(longest + 1);
   return [`${ticks}${language}`, code, ticks];
 }
 
@@ -97,9 +98,12 @@ export function renderMarkdown(result: ScanResult): string {
         '',
         '**Source context:**',
         '',
-        '~~~text',
-        ...f.sourceContext.lines.map((line, i) => `${f.sourceContext!.startLine + i} | ${line}`),
-        '~~~',
+        ...fence(
+          'text',
+          f.sourceContext.lines
+            .map((line, i) => `${f.sourceContext!.startLine + i} | ${line}`)
+            .join('\n'),
+        ),
         '',
       );
     }
