@@ -3,14 +3,15 @@
 ## 0.2.0
 
 - Taint engine: interprocedural and cross-file data flow for JavaScript/TypeScript with traces;
-  variable taint for PHP and Python; new rules CODE-TAINT-001 to 009 and advisor topics.
+  Python standard-library AST data flow for selected sources and sinks; line-based taint for PHP,
+  Java, Go, C# and Ruby; new rules CODE-TAINT-001 to 009 and advisor topics.
 - `kinga fix`: safe automatic fixes for TLS verification, `yaml.safe_load`, cookie flags,
   `rel=noopener` and vulnerable dependency bumps, as a diff; `--apply` with git-dirty refusal,
   backups and re-scan verification.
 - `kinga assurance corpus`: evaluation against pinned OWASP Juice Shop and DVWA snapshots.
 - Authenticated scanning: `--auth-config` login (form/JSON, CSRF, TOTP, `--auth-code`), one attempt,
   avoid paths, session fixation check (WEB-SES-001/002).
-- Post-merge hardening: sink-specific taint sanitizers, complete inferred benchmark scoring, symlink-safe
+- Post-merge hardening: sink-specific taint sanitizers retained through JavaScript aliases, complete inferred benchmark scoring, symlink-safe
   staged fixes with backup protection, and origin/path/Secure-scoped session cookies.
 
 ## 0.1.0
