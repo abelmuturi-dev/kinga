@@ -262,6 +262,15 @@ describe('code scan', () => {
     expect(r.insights.some((i) => i.id === 'INS-005')).toBe(true);
   });
 
+  it('reports incomplete TypeScript parser coverage in project notes', async () => {
+    await put('src/broken.ts', 'const value: = SECRET_VALUE;\\n');
+    const result = await run();
+    const summary = result.targets.find((target) => target.kind === 'project');
+    expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain(
+      'Parser coverage incomplete for src/broken.ts',
+    );
+  });
+
   it('fails clearly for a missing directory', async () => {
     await expect(
       scan({
