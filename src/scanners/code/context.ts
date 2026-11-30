@@ -1,4 +1,5 @@
-import type { RawFinding, Severity } from '../../core/types.js';
+import type { RawFinding } from '../../core/types.js';
+import { redact } from '../../security/redact.js';
 
 function lineWindow(lines: string[], line: number, radius = 2): { startLine: number; endLine: number; lines: string[] } {
   const startLine = Math.max(1, line - radius);
@@ -13,9 +14,14 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
       starts.push(i);
   }
   return starts.map((start, index) => {
-    const end = starts[index + 1] ?? Math.min(lines.length, start + 100);
-    const block = lines.slice(start, end);
-    return { decorator: lines[start] ?? '', text: block.join('\n') };
+    const defIndex = lines.findIndex((line, i) => i >= start && /^\\s*def\\s+\\w+/.test(line));
+    const end = defIndex < 0
+      ? (starts[index + 1] ?? Math.min(lines.length, start + 100))
+      : (lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\\s+\\w+/.test(line)) < 0
+          ? lines.length
+          : lines.findIndex((line, i) => i > defIndex && /^(?:def|class)\\s+\\w+/.test(line)));
+    const block = lines.slice(Math.max(0, start - 4), end);
+    return { decorator: lines.slice(Math.max(0, start - 4), start + 1).join('\\n'), text: block.join('\\n') };
   });
 }
 
@@ -23,7 +29,7 @@ function hasBearerAuthentication(block: string): boolean {
   return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)/i.test(block);
 }
 
-function mutatingRoute(block: string, decorator: string): boolean {
+function mutatingRoute(decorator: string): boolean {
   const methods = decorator.match(/methods\s*=\s*\[([^\]]+)\]/i)?.[1] ?? '';
   if (methods) return /POST|PUT|PATCH|DELETE/i.test(methods);
   return /\.(?:post|put|patch|delete)\s*\(/i.test(decorator);
@@ -96,7 +102,7 @@ export function contextualizeCodeFindings(
       const window = lineWindow(lines, finding.line);
       finding.sourceContext = {
         ...window,
-        lines: window.lines,
+        lines: window.lines.map((line) => redact(line)),
       };
     }
 
@@ -126,10 +132,10 @@ export function contextualizeCodeFindings(
 
       if (/WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False/.test(line)) {
         const browserMutations = routes.filter(
-          (route) => mutatingRoute(route.text, route.decorator) && !hasBearerAuthentication(route.text),
+          (route) => mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text),
         ).length;
         const bearerApis = routes.filter(
-          (route) => mutatingRoute(route.text, route.decorator) && hasBearerAuthentication(route.text),
+          (route) => mutatingRoute(route.decorator) && hasBearerAuthentication(route.text),
         ).length;
         finding.title = 'Global CSRF protection disabled for the application';
         finding.severity = browserMutations > 0 ? 'high' : 'medium';
