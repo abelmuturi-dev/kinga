@@ -193,6 +193,40 @@ describe('code scan', () => {
     expect(r2.findings.some((f) => f.rule === 'CODE-CRY-001')).toBe(false);
   });
 
+  it('supports reasoned suppressions with expiry dates', async () => {
+    await put('src/a.js', "const h = crypto.createHash('md5');\\n");
+    const active = await run({
+      ...EMPTY_CONFIG,
+      suppressions: [
+        {
+          rule: 'CODE-CRY-001',
+          target: 'src/a.js',
+          reason: 'Approved non-security checksum use',
+          expires: '2027-01-31',
+        },
+      ],
+    });
+    expect(active.findings.some((finding) => finding.rule === 'CODE-CRY-001')).toBe(false);
+    const summary = active.targets.find((target) => target.kind === 'project');
+    expect(summary?.kind === 'project' && summary.suppressed).toBe(1);
+    expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain('Approved non-security checksum use');
+
+    const expired = await run({
+      ...EMPTY_CONFIG,
+      suppressions: [
+        {
+          rule: 'CODE-CRY-001',
+          target: 'src/a.js',
+          reason: 'Old approved checksum exception',
+          expires: '2026-01-01',
+        },
+      ],
+    });
+    expect(expired.findings.some((finding) => finding.rule === 'CODE-CRY-001')).toBe(true);
+    const expiredSummary = expired.targets.find((target) => target.kind === 'project');
+    expect(expiredSummary?.kind === 'project' && expiredSummary.notes.join(' ')).toContain('Expired suppression ignored');
+  });
+
   it('produces correlated insights', async () => {
     await put(
       'src/a.js',
