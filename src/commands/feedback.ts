@@ -26,7 +26,9 @@ interface Entry {
 export async function feedbackCommand(args: string[], ctx: Context): Promise<number> {
   const { values, positionals } = parseFlags(args, SPEC);
   if (positionals.length !== 2)
-    throw new UsageError('Usage: kinga feedback <RULE-ID> <project-relative-file> --status <confirmed|not-exploitable|fixed> --reason "<why>" [--line N] [--project dir]');
+    throw new UsageError(
+      'Usage: kinga feedback <RULE-ID> <project-relative-file> --status <confirmed|not-exploitable|fixed> --reason "<why>" [--line N] [--project dir]',
+    );
   const [rule, target] = positionals;
   if (!/^[A-Z][A-Z0-9-]{2,}$/.test(rule ?? ''))
     throw new UsageError('RULE-ID must be a Kinga rule id, for example CODE-XSS-001.');
@@ -92,7 +94,11 @@ export async function feedbackCommand(args: string[], ctx: Context): Promise<num
   if (existingIndex >= 0) entries[existingIndex] = next;
   else entries.push(next);
   await writeFileAtomic(feedbackPath, JSON.stringify({ version: 1, entries }, null, 2) + '\n');
-  ctx.print(`Recorded ${next.status} review for ${next.rule} at ${next.target}${line ? ':' + line : ''}.`);
-  ctx.print('This records reviewer feedback; it does not claim the scanner independently verified the result.');
+  ctx.print(
+    `Recorded ${next.status} review for ${next.rule} at ${next.target}${line ? ':' + line : ''}.`,
+  );
+  ctx.print(
+    'This records reviewer feedback; it does not claim the scanner independently verified the result.',
+  );
   return 0;
 }
