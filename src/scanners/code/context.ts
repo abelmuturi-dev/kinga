@@ -331,7 +331,7 @@ export function contextualizeCodeFindings(
       }
 
       if (
-        /^\s*(?:WTF_CSRF_ENABLED|CSRF_ENABLED)\s*=\s*False\b|^\s*(?:app\.)?config\[['"]WTF_CSRF_ENABLED['"]\]\s*=\s*False|^\s*(?:app|config)\.config\.update\([^)]*WTF_CSRF_ENABLED\s*=\s*False/.test(
+        /^\s*(?:WTF_CSRF_ENABLED|CSRF_ENABLED)\s*=\s*False\b|^\s*(?:app\.)?config\[['"]WTF_CSRF_ENABLED['"]\]\s*=\s*False|^\s*(?:app|config)\.config\.update\([^)]*WTF_CSRF_ENABLED\s*=\s*False|^\s*['"]WTF_CSRF_ENABLED['"]\s*:\s*False/.test(
           line,
         )
       ) {
