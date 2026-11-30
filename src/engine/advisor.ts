@@ -173,7 +173,8 @@ function contextualAdvice(
   if (raw.facts?.['deploymentPlatform'] === 'Render') {
     return {
       ...advice,
-      summary: 'Keep the 0.0.0.0 bind required by a Render web service; control exposure through service networking and application access controls.',
+      summary:
+        'Keep the 0.0.0.0 bind required by a Render web service; control exposure through service networking and application access controls.',
       why: 'Render web services need to listen on the assigned interface and port. Loopback binding can prevent the platform proxy from reaching the app; the bind itself does not prove the service is private.',
       steps: [
         'Confirm this is a Render web service and the app listens on the platform-provided PORT.',
@@ -181,13 +182,15 @@ function contextualAdvice(
         'Keep authentication, authorization and rate limits on application routes; do not rely on the bind address as an access-control boundary.',
         'Review exposed ports and the deployed service configuration separately.',
       ],
-      verify: 'Check the deployed service health and Render service exposure settings. A source scan cannot confirm the live deployment or network reachability.',
+      verify:
+        'Check the deployed service health and Render service exposure settings. A source scan cannot confirm the live deployment or network reachability.',
     };
   }
   if (raw.rule === 'CODE-AUT-003' && Number(raw.facts?.['csrfBrowserMutationRoutes'] ?? 0) > 0) {
     return {
       ...advice,
-      summary: 'Re-enable Flask-WTF CSRF protection for browser forms and exempt only API routes that require a bearer token.',
+      summary:
+        'Re-enable Flask-WTF CSRF protection for browser forms and exempt only API routes that require a bearer token.',
       why: 'A bearer-token API exemption can be appropriate, but global CSRF disablement leaves cookie-authenticated browser state changes without CSRF validation.',
       steps: [
         'Set WTF_CSRF_ENABLED=True in the effective application configuration.',
@@ -195,33 +198,38 @@ function contextualAdvice(
         'Ensure every browser form includes and validates a CSRF token.',
         'Do not count a route as bearer-protected unless the handler or its authentication decorator enforces the token.',
       ],
-      verify: 'A browser form submission without a CSRF token should be rejected; the exempt API should reject missing or invalid bearer tokens with 401/403.',
+      verify:
+        'A browser form submission without a CSRF token should be rejected; the exempt API should reject missing or invalid bearer tokens with 401/403.',
     };
   }
   if (raw.facts?.['environmentContext'] === 'development-only; production override found') {
     return {
       ...advice,
-      summary: 'Keep debug mode enabled only in development and verify production startup always selects the non-debug configuration.',
+      summary:
+        'Keep debug mode enabled only in development and verify production startup always selects the non-debug configuration.',
       why: 'A development default is not proof of production exposure, but selecting the wrong configuration at runtime can expose tracebacks and interactive debug features.',
       steps: [
         'Select ProductionConfig explicitly in the production entrypoint or environment.',
         'Keep DEBUG=False in the production class and fail startup if the production setting is missing.',
         'Avoid relying on a developer shell variable to select the production configuration.',
       ],
-      verify: 'Inspect the deployed environment and trigger a controlled error; the public response must not contain a traceback or interactive debugger.',
+      verify:
+        'Inspect the deployed environment and trigger a controlled error; the public response must not contain a traceback or interactive debugger.',
     };
   }
   if (raw.title.includes('Cookie security flag disabled in development configuration only')) {
     return {
       ...advice,
-      summary: 'Verify the production configuration enables Secure, HttpOnly and an appropriate SameSite policy.',
+      summary:
+        'Verify the production configuration enables Secure, HttpOnly and an appropriate SameSite policy.',
       why: 'The development setting may be intentional, but a missing production override can expose session cookies to insecure transport or script access.',
       steps: [
         'Confirm the deployed app loads ProductionConfig.',
         'Set SESSION_COOKIE_SECURE=True and SESSION_COOKIE_HTTPONLY=True for HTTPS deployments.',
         'Set SESSION_COOKIE_SAMESITE to Lax or Strict unless a documented cross-site flow requires another policy.',
       ],
-      verify: 'Inspect the deployed Set-Cookie headers over HTTPS; confirm Secure, HttpOnly and SameSite are present.',
+      verify:
+        'Inspect the deployed Set-Cookie headers over HTTPS; confirm Secure, HttpOnly and SameSite are present.',
     };
   }
   if (raw.title.includes('cleanup path')) {
@@ -234,7 +242,8 @@ function contextualAdvice(
         'Add a short comment explaining why the missing resource is safe to ignore.',
         'Log or re-raise unexpected exceptions outside the cleanup-only operation.',
       ],
-      verify: 'Test both the missing-resource cleanup path and a simulated unexpected failure; only the expected cleanup case should be ignored.',
+      verify:
+        'Test both the missing-resource cleanup path and a simulated unexpected failure; only the expected cleanup case should be ignored.',
     };
   }
   return advice;
