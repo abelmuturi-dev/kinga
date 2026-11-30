@@ -40,22 +40,35 @@ export function evaluateHeldOutBenchmark(
 ): HeldOutBenchmarkReport {
   const ids = new Set<string>();
   for (const item of cases) {
-    if (!item.id || ids.has(item.id)) {
-      throw new Error(`Duplicate held-out case ID: ${item.id}`);
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id || ids.has(item.id)) {
+      throw new Error('Held-out benchmark contains an invalid or duplicate case ID.');
     }
     ids.add(item.id);
     if (
       item.split !== 'held-out' ||
+      typeof item.sourceProject !== 'string' ||
       !item.sourceProject.trim() ||
+      typeof item.sourceRevision !== 'string' ||
       !/^[a-f0-9]{40,64}$/i.test(item.sourceRevision) ||
+      typeof item.language !== 'string' ||
       !item.language.trim() ||
+      typeof item.framework !== 'string' ||
       !item.framework.trim() ||
+      typeof item.frameworkVersion !== 'string' ||
       !item.frameworkVersion.trim() ||
+      typeof item.reviewerId !== 'string' ||
       !item.reviewerId.trim() ||
-      !Number.isFinite(Date.parse(item.adjudicatedAt))
+      typeof item.adjudicatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(item.adjudicatedAt)) ||
+      typeof item.blindAdjudication !== 'boolean' ||
+      !['included', 'out-of-scope', 'unresolved'].includes(item.disposition) ||
+      !Array.isArray(item.expectedRules) ||
+      !item.expectedRules.every((rule) => typeof rule === 'string') ||
+      !Array.isArray(item.actualRules) ||
+      !item.actualRules.every((rule) => typeof rule === 'string')
     ) {
       throw new Error(
-        `Held-out case ${item.id} has incomplete provenance or adjudication metadata.`,
+        `Held-out case ${item.id} has incomplete provenance, labels or adjudication metadata.`,
       );
     }
     if (item.disposition === 'included' && !item.blindAdjudication) {
