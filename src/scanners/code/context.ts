@@ -55,13 +55,19 @@ function helperEnforcesBearer(project: string, helper: string): boolean {
     (line, index) => index > start && /^(?:async\s+)?def\s+\w+|^class\s+\w+|^function\s+\w+/.test(line),
   );
   const body = lines.slice(start, next < 0 ? lines.length : next).join('\n');
-  return /Authorization/i.test(body) && /\bBearer\b/i.test(body);
+  const credentialRead = /Authorization/i.test(body);
+  const bearerCheck = /\bBearer\b|verify_bearer_token\s*\(/i.test(body);
+  const rejection = /(?:startswith|split|abort\s*\(|raise\b|\b401\b|\b403\b|return\s+(?:False|None))/i.test(body);
+  return credentialRead && bearerCheck && rejection;
 }
 
 function hasBearerAuthentication(block: string, project: string): boolean {
+  if (/@[\w.]*?(?:bearer_required|require_bearer)\b|verify_bearer_token\s*\(/i.test(block))
+    return true;
   if (
-    /\bBearer\s+/i.test(block) ||
-    /@[\w.]*?(?:bearer_required|require_bearer)\b|verify_bearer_token\s*\(/i.test(block)
+    /Authorization/i.test(block) &&
+    /\bBearer\b/i.test(block) &&
+    /(?:startswith|split|abort\s*\(|raise\b|\b401\b|\b403\b)/i.test(block)
   )
     return true;
   const helperNames = ['require_admin_token', 'admin_token_required', 'token_required', 'jwt_required'];
