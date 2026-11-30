@@ -10,6 +10,7 @@ import {
   applyEdits,
   fixableRules,
   proposeEdit,
+  previewSafeRemediation,
   unifiedDiff,
 } from '../src/assurance/remediation.js';
 import { fakeContext } from './helpers/ctx.js';
@@ -18,6 +19,18 @@ const edit = (rule: string, text: string, line: number, facts?: Record<string, s
   proposeEdit({ rule, file: 'f', text, line, facts });
 
 describe('fixers', () => {
+  it('carries reviewer assumptions into single-finding patch previews', () => {
+    const preview = previewSafeRemediation(
+      'CODE-CRY-004',
+      'src/client.py',
+      'requests.get(url, verify=False)\\n',
+      1,
+    );
+    expect(preview?.assumptions).toContain(
+      'The matched line is part of the active configuration or execution path.',
+    );
+  });
+
   it('re-enables TLS verification in several languages', () => {
     expect(edit('CODE-CRY-004', 'r = requests.get(u, verify=False)', 1)?.after).toBe(
       'r = requests.get(u, verify=True)',
