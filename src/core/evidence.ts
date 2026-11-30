@@ -2,8 +2,8 @@ import type { EvidenceLevel, RawFinding } from './types.js';
 
 /**
  * Classify what the scanner actually established, not how confident a rule feels.
- * Runtime-observed means a fact was observed on the tested target; it is not a
- * claim that a vulnerability was exploited.
+ * Direct observation means the scanner recorded a fact; it is not a claim that
+ * a vulnerability was exploited or dynamically reproduced.
  */
 export function evidenceLevelOf(
   finding: Pick<RawFinding, 'verified' | 'analysisPath'>,
