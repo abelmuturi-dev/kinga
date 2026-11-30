@@ -209,7 +209,9 @@ describe('code scan', () => {
     expect(active.findings.some((finding) => finding.rule === 'CODE-CRY-001')).toBe(false);
     const summary = active.targets.find((target) => target.kind === 'project');
     expect(summary?.kind === 'project' && summary.suppressed).toBe(1);
-    expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain('Approved non-security checksum use');
+    expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain(
+      'Approved non-security checksum use',
+    );
 
     const expired = await run({
       ...EMPTY_CONFIG,
@@ -224,7 +226,9 @@ describe('code scan', () => {
     });
     expect(expired.findings.some((finding) => finding.rule === 'CODE-CRY-001')).toBe(true);
     const expiredSummary = expired.targets.find((target) => target.kind === 'project');
-    expect(expiredSummary?.kind === 'project' && expiredSummary.notes.join(' ')).toContain('Expired suppression ignored');
+    expect(expiredSummary?.kind === 'project' && expiredSummary.notes.join(' ')).toContain(
+      'Expired suppression ignored',
+    );
   });
 
   it('loads reviewer feedback and displays it without claiming scanner verification', async () => {
