@@ -88,10 +88,9 @@ export function evaluateHeldOutBenchmark(
       groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
     }
     return Object.fromEntries(
-      [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([name, items]) => [
-        name,
-        evaluateBenchmark(items, ruleUniverse),
-      ]),
+      [...groups]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, items]) => [name, evaluateBenchmark(items, ruleUniverse)]),
     );
   };
   return {
@@ -101,9 +100,7 @@ export function evaluateHeldOutBenchmark(
     excludedCases: cases.length - included.length,
     overall: evaluateBenchmark(included, ruleUniverse),
     byLanguage: group((item) => item.language.toLowerCase()),
-    byFramework: group(
-      (item) => `${item.framework.toLowerCase()}@${item.frameworkVersion}`,
-    ),
+    byFramework: group((item) => `${item.framework.toLowerCase()}@${item.frameworkVersion}`),
     provenance: {
       projects: [...new Set(included.map((item) => item.sourceProject))].sort(),
       revisions: [...new Set(included.map((item) => item.sourceRevision))].sort(),
