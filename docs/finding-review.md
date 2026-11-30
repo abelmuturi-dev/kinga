@@ -2,6 +2,17 @@
 
 Kinga's source-code findings are static-analysis candidates unless the report explicitly says a fact was directly observed. Each code finding includes a short, redacted source window and an analysis-path description. These explain what Kinga inspected; they do not imply that project code was executed or that a deployment was tested.
 
+## Evidence levels
+
+Reports distinguish evidence from confidence:
+
+- **Pattern detected:** a lexical rule matched source text; no data flow is established.
+- **Heuristic data flow:** line-oriented variable tracking found a possible flow, without parser-backed control-flow reasoning.
+- **AST data-flow trace:** the JavaScript/TypeScript AST engine traced a source to a sink. It remains heuristic and does not prove validation dominance or runtime reachability.
+- **Runtime observation:** Kinga directly observed a fact on the tested target. This does not mean the scanner exploited or reproduced a vulnerability.
+
+Confidence remains a separate estimate. A high-confidence pattern match is still not a confirmed vulnerability. If a JavaScript/TypeScript parser reports syntax diagnostics, the project scan includes a coverage note because analysis of that file may be partial.
+
 ## Record reviewer feedback
 
 Use the rule ID and project-relative file path shown in the report:
