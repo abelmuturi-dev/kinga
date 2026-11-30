@@ -962,10 +962,10 @@ class FunctionAnalysis {
     if (!raw) return emptyTaint();
     const node = unwrap(raw);
     if (ts.isCallExpression(node)) {
-      const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
+      const callee = node.expression.getText(this.source).replace(/\s+/g, '');
       if (
         cls === 'xss' &&
-        /^(?:DOMPurify\\.sanitize|sanitizeHtml|he\\.encode|_\\.escape)$/.test(callee)
+        /^(?:DOMPurify\.sanitize|sanitizeHtml|he\.encode|_\.escape)$/.test(callee)
       )
         return emptyTaint();
       return this.taintOf(node);
