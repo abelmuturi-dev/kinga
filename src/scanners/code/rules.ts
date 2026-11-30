@@ -335,7 +335,7 @@ export const CODE_RULES: CodeRule[] = [
     domain: 'secrets',
     category: 'secrets',
     pattern:
-      /\b(?:password|passwd|pwd|secret|api_?key|apikey|token|auth_?key|private_?key|client_?secret|access_?key|db_?pass)\w*\s*[:=]\s*(['"])([^'"\s]{8,})\1/i,
+      /\b(?:password|passwd|pwd|secret|api_?key|apikey|api_?token|token|auth_?key|private_?key|client_?secret|access_?key|db_?pass)\w*\s*[:=]\s*(['"])([^'"\s]{8,})\1/i,
     appliesTo: (p) => anyCode(p) || /\.(ya?ml|json|toml|ini|cfg|conf|properties|xml)$/i.test(p),
     maskValue: true,
     accept: (line, m) =>
