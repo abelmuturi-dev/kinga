@@ -123,7 +123,8 @@ export async function scan(request: ScanRequest): Promise<ScanResult> {
   const activeSuppressions = config.suppressions.filter((item) => item.expires >= today);
   const expiredSuppressions = config.suppressions.filter((item) => item.expires < today);
   const suppressionNotes: string[] = expiredSuppressions.map(
-    (item) => `Expired suppression ignored: ${item.rule} at ${item.target} (expired ${item.expires}).`,
+    (item) =>
+      `Expired suppression ignored: ${item.rule} at ${item.target} (expired ${item.expires}).`,
   );
   let suppressedByReason = 0;
   for (const r of raws) {
