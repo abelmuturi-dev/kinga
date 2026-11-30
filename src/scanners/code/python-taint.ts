@@ -90,8 +90,9 @@ export async function analysePythonProject(
         : child.error?.message.includes('ENOENT')
           ? 'python3/python is unavailable'
           : 'failed or exceeded its output limit';
+      const diagnostic = child.stderr.replace(/[\\u0000-\\u001f\\u007f]/g, ' ').slice(0, 180);
       result.notes.push(
-        `Python AST analysis ${reason}; Python files were not represented as fully analysed.`,
+        `Python AST analysis ${reason}${diagnostic ? `: ${diagnostic}` : ''}; Python files were not represented as fully analysed.`,
       );
       continue;
     }
