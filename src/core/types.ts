@@ -3,6 +3,9 @@ export const SEVERITIES: readonly Severity[] = ['critical', 'high', 'medium', 'l
 
 export type Confidence = 'high' | 'medium' | 'low';
 
+/** Evidence actually established by the scanner; confidence is a separate estimate. */
+export type EvidenceLevel = 'pattern' | 'heuristic-flow' | 'ast-flow' | 'runtime-observed';
+
 /** Which scanner produced a finding. */
 export type Domain = 'web' | 'code' | 'deps' | 'config' | 'secrets';
 export const DOMAINS: readonly Domain[] = ['web', 'code', 'deps', 'config', 'secrets'];
@@ -83,6 +86,8 @@ export interface RawFinding {
   verification: string;
   /** Static-analysis route used to produce the candidate, for transparent review. */
   analysisPath?: string;
+  /** Evidence class; does not imply exploitability. */
+  evidenceLevel?: EvidenceLevel;
   /** Redacted source lines around the sink or matched line. */
   sourceContext?: { startLine: number; endLine: number; lines: string[] };
   /** Human review state recorded by `kinga feedback`; not a scanner verification claim. */
