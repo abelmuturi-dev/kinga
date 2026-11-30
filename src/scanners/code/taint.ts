@@ -984,7 +984,7 @@ class FunctionAnalysis {
       const callee = node.expression.getText(this.source).replace(/\s+/g, '');
       if (
         cls === 'xss' &&
-        /^(?:DOMPurify\.sanitize|sanitizeHtml|he\.encode|_\.escape)$/.test(callee)
+        /^(?:DOMPurify\.sanitize|he\.encode|_\.escape)$/.test(callee)
       )
         return emptyTaint();
       return this.taintOf(node);
