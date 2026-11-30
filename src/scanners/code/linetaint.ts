@@ -1,5 +1,5 @@
 /**
- * Variable-tracking taint pass for PHP, Python, Java, Go, C# and Ruby.
+ * Variable-tracking taint pass for PHP, Java, Go, C# and Ruby.
  *
  * It follows untrusted input (superglobals, `request.*`) through assignments, string building and
  * interpolation within a file, then reports when a tracked value reaches a sensitive call. It is a
