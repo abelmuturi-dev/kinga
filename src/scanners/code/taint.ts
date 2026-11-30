@@ -957,6 +957,39 @@ class FunctionAnalysis {
     return emptyTaint();
   }
 
+  /** Apply only sanitizers whose contract matches the sink context being inspected. */
+  private taintForSink(raw: ts.Node | undefined, cls: TaintClass): Taint {
+    if (!raw) return emptyTaint();
+    const node = unwrap(raw);
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
+      if (
+        cls === 'xss' &&
+        /^(?:DOMPurify\\.sanitize|sanitizeHtml|he\\.encode|_\\.escape)$/.test(callee)
+      )
+        return emptyTaint();
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+        return union(this.taintForSink(node.left, cls), this.taintForSink(node.right, cls));
+      return this.taintOf(node);
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      return union(this.taintForSink(node.left, cls), this.taintForSink(node.right, cls));
+    if (ts.isTemplateExpression(node))
+      return union(...node.templateSpans.map((span) => this.taintForSink(span.expression, cls)));
+    if (ts.isArrayLiteralExpression(node))
+      return union(...node.elements.map((element) => this.taintForSink(element, cls)));
+    if (ts.isObjectLiteralExpression(node))
+      return union(
+        ...node.properties.map((property) => {
+          if (ts.isPropertyAssignment(property)) return this.taintForSink(property.initializer, cls);
+          if (ts.isShorthandPropertyAssignment(property)) return this.lookup(property.name.text);
+          if (ts.isSpreadAssignment(property)) return this.taintForSink(property.expression, cls);
+          return undefined;
+        }),
+      );
+    return this.taintOf(node);
+  }
+
   private callTaint(node: ts.CallExpression): Taint {
     const { name, receiver } = calleeInfo(node);
     if (SANITIZER_CALLS.has(name)) return emptyTaint();
@@ -1267,7 +1300,7 @@ class FunctionAnalysis {
         const arg = call.arguments[index];
         if (!arg) continue;
         if (sink.cls === 'ssrf' && this.fixedOriginPrefix(arg)) continue;
-        let taint = this.taintOf(arg);
+        let taint = this.taintForSink(arg, sink.cls);
         if (sink.cls === 'path' && ts.isCallExpression(unwrap(arg))) {
           // path.join(rootConstant, input) still allows traversal: keep the taint.
           taint = this.taintOf(arg);
@@ -1380,7 +1413,7 @@ class FunctionAnalysis {
       if (ts.isIdentifier(left)) this.assign(left.text, right, plain);
       else if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) {
         const property = ts.isPropertyAccessExpression(left) ? left.name.text : '';
-        if (/^(?:innerHTML|outerHTML)$/.test(property)) this.report('xss', property, node, right);
+        if (/^(?:innerHTML|outerHTML)$/.test(property)) this.report('xss', property, node, this.taintForSink(node.right, 'xss'));
         else if (
           /^(?:href)$/.test(property) &&
           /location$/.test(left.expression.getText(this.source))
@@ -1448,7 +1481,7 @@ class FunctionAnalysis {
       node.initializer
     ) {
       // kinga-ignore-next-line: the analyser names this React sink in order to detect it
-      this.report('xss', 'dangerouslySetInnerHTML', node, this.taintOf(node.initializer));
+      this.report('xss', 'dangerouslySetInnerHTML', node, this.taintForSink(node.initializer, 'xss'));
     }
 
     if (ts.isNewExpression(node)) {
