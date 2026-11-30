@@ -128,6 +128,11 @@ function renderFinding(f: Finding, style: Styler, verbose: boolean): string[] {
   );
   out.push(`  Where:    ${where(f)}`);
   out.push(`  Evidence: ${f.evidence}`);
+  if (f.analysisPath) out.push(`  Analysis:  ${f.analysisPath}`);
+  if (f.sourceContext) {
+    out.push('  Source:');
+    f.sourceContext.lines.forEach((line, i) => out.push(`    ${String(f.sourceContext!.startLine + i).padStart(4)} | ${line}`));
+  }
   out.push(
     `  Certainty: ${f.confidence}${f.verified ? ' (observed fact)' : ' (pattern match, not proven)'}`,
   );
