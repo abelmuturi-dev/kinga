@@ -21,7 +21,7 @@ describe('finding evidence levels', () => {
     ).toBe('ast-flow');
   });
 
-  it('reserves runtime-observed for directly observed facts', () => {
+  it('reserves direct observation for facts the scanner actually observed', () => {
     expect(
       evidenceLevelOf({ verified: true, analysisPath: 'HTTP response header inspection.' }),
     ).toBe('runtime-observed');
@@ -30,6 +30,6 @@ describe('finding evidence levels', () => {
   it('uses plain labels that do not imply exploitability', () => {
     expect(EVIDENCE_LEVEL_LABELS['pattern']).toBe('Pattern detected');
     expect(EVIDENCE_LEVEL_LABELS['ast-flow']).toBe('AST data-flow trace');
-    expect(EVIDENCE_LEVEL_LABELS['runtime-observed']).toBe('Runtime observation');
+    expect(EVIDENCE_LEVEL_LABELS['direct-observation']).toBe('Directly observed fact');
   });
 });
