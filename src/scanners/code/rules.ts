@@ -348,7 +348,6 @@ export const CODE_RULES: CodeRule[] = [
       new Set(m[2] ?? '').size >= 8 &&
       /[0-9]/.test(m[2] ?? '') &&
       /[a-z]/.test(m[2] ?? '') &&
-      /[A-Z]/.test(m[2] ?? '') &&
       !/(?:type|typeof|interface|label|placeholder|description|name)\s*[:=]/i.test(line),
   },
   {
