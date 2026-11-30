@@ -27,9 +27,8 @@ export function inspectParserCoverage(inputs: readonly ParserInput[]): string[] 
       true,
       scriptKind(input.path),
     );
-    const diagnostics = (
-      source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }
-    ).parseDiagnostics;
+    const diagnostics = (source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
+      .parseDiagnostics;
     const count = diagnostics.length;
     if (count > 0) {
       notes.push(
