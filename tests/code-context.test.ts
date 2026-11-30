@@ -114,10 +114,9 @@ describe('code finding context', () => {
     expect(result).toHaveLength(0);
   });
   it('does not report a DOM sink populated only from a static constant', () => {
-    const source = [
-      "const markup = '<p>static content</p>';",
-      'element.innerHTML = markup',
-    ].join('\n');
+    const source = ["const markup = '<p>static content</p>';", 'element.innerHTML = markup'].join(
+      '\n',
+    );
     const result = contextualizeCodeFindings(
       [finding('CODE-XSS-001', 'app.js', 2)],
       new Map([['app.js', source]]),
@@ -191,7 +190,9 @@ describe('code finding context', () => {
       new Map([['app.py', source]]),
       ['app.py'],
     );
-    expect(result[0]?.sourceContext?.lines.join('\n')).not.toContain('sk_live_12345678901234567890');
+    expect(result[0]?.sourceContext?.lines.join('\n')).not.toContain(
+      'sk_live_12345678901234567890',
+    );
     expect(result[0]?.sourceContext?.lines.join('\n')).toContain('[REDACTED]');
     expect(result[0]?.analysisPath).toContain('Contextual source review');
   });
