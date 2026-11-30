@@ -28,7 +28,10 @@ export const DEFAULT_CODE_OPTIONS = { maxFileBytes: 400_000 };
 async function loadFindingFeedback(
   root: string,
   maxBytes: number,
-): Promise<{ entries: Array<{ rule: string; target: string; line?: number; feedback: FindingFeedback }>; note?: string }> {
+): Promise<{
+  entries: Array<{ rule: string; target: string; line?: number; feedback: FindingFeedback }>;
+  note?: string;
+}> {
   try {
     const raw = await readFileSafe(root, '.kinga/feedback.json', maxBytes);
     if (raw === null) return { entries: [] };
@@ -39,7 +42,10 @@ async function loadFindingFeedback(
       !('entries' in parsed) ||
       !Array.isArray((parsed as { entries?: unknown }).entries)
     )
-      return { entries: [], note: 'Finding feedback file is invalid; review statuses were not applied.' };
+      return {
+        entries: [],
+        note: 'Finding feedback file is invalid; review statuses were not applied.',
+      };
     const entries = (parsed as { entries: unknown[] }).entries.flatMap((item) => {
       if (typeof item !== 'object' || item === null) return [];
       const value = item as Record<string, unknown>;
@@ -52,21 +58,26 @@ async function loadFindingFeedback(
         typeof value['updatedAt'] !== 'string'
       )
         return [];
-      return [{
-        rule: value['rule'],
-        target: value['target'],
-        ...(typeof value['line'] === 'number' ? { line: value['line'] } : {}),
-        feedback: {
-          status: value['status'] as FindingFeedback['status'],
-          reason: value['reason'],
-          updatedAt: value['updatedAt'],
+      return [
+        {
+          rule: value['rule'],
+          target: value['target'],
+          ...(typeof value['line'] === 'number' ? { line: value['line'] } : {}),
+          feedback: {
+            status: value['status'] as FindingFeedback['status'],
+            reason: value['reason'],
+            updatedAt: value['updatedAt'],
+          },
         },
-      }];
+      ];
     });
     return { entries };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { entries: [] };
-    return { entries: [], note: 'Finding feedback file could not be read; review statuses were not applied.' };
+    return {
+      entries: [],
+      note: 'Finding feedback file could not be read; review statuses were not applied.',
+    };
   }
 }
 
@@ -255,7 +266,8 @@ export async function runCodeScan(
         line: flow.line,
         evidence: flow.evidence,
         verified: false,
-        analysisPath: 'Single-file variable taint trace; text-based and without control-flow analysis.',
+        analysisPath:
+          'Single-file variable taint trace; text-based and without control-flow analysis.',
         verification:
           'Heuristic variable-tracking trace within one file, not proof. It does not follow functions or understand validation branches, so confirm that nothing neutralises the value before the sink.',
         facts: { taintClass: flow.class, interprocedural: false, crossFile: false },
@@ -322,7 +334,8 @@ export async function runCodeScan(
       endLine: end,
       lines: lines.slice(start - 1, end).map((line) => redact(line).slice(0, 240)),
     };
-    finding.analysisPath ??= 'Configuration or project-level check; inspect the stated evidence and deployment context.';
+    finding.analysisPath ??=
+      'Configuration or project-level check; inspect the stated evidence and deployment context.';
   }
 
   // Dependencies.
