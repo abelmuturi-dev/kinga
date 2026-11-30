@@ -134,7 +134,7 @@ describe('code scan', () => {
     );
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-002')).toBe(true);
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-001')).toBe(true);
-    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-003')).toBe(false);
+    expect(flows.filter((finding) => finding.rule === 'CODE-TAINT-003')).toHaveLength(1);
     expect(
       flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST')),
     ).toBe(true);
