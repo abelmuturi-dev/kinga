@@ -977,15 +977,6 @@ class FunctionAnalysis {
   }
 
   private isTrustedHtmlSanitizer(node: ts.CallExpression): boolean {
-    const { name, receiver } = calleeInfo(node);
-    if (this.lexicalFn(name)) return false;
-    const receiverNode = receiver ? unwrap(receiver) : undefined;
-    if (
-      receiverNode &&
-      ts.isIdentifier(receiverNode) &&
-      this.model.classMethods.get(receiverNode.text)?.has(name)
-    )
-      return false;
     const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
     return /^(?:DOMPurify\\.sanitize|he\\.encode|_\\.escape)$/.test(callee);
   }
