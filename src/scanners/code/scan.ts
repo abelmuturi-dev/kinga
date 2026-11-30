@@ -18,6 +18,7 @@ import { analyseTaintProject } from './taint.js';
 import { contextualizeCodeFindings } from './context.js';
 import { inspectParserCoverage } from './parser-status.js';
 import { evidenceLevelOf } from '../../core/evidence.js';
+import { analysePythonProject } from './python-taint.js';
 
 export interface CodeScanOptions {
   maxFileBytes: number;
@@ -217,7 +218,40 @@ export async function runCodeScan(
       return;
     }
   });
-  const parserNotes = inspectParserCoverage(taintInputs);
+  const pythonInputs: Array<{ path: string; text: string }> = [];
+  await mapLimit(targets, 8, async (file) => {
+    if (!/\\.pyi?$/i.test(file.path) || isTestFile(file.path) || isDocOrExample(file.path))
+      return;
+    try {
+      const text = (
+        await readTextFile(inventory.root, file.path, { maxBytes: options.maxFileBytes })
+      ).text;
+      pythonInputs.push({ path: file.path, text });
+    } catch {
+      return;
+    }
+  });
+  const pythonAnalysis = await analysePythonProject(pythonInputs, run, env);
+  for (const flow of pythonAnalysis.flows) {
+    findings.push({
+      rule: flow.rule,
+      kb: flow.kb,
+      title: `Untrusted Python input reaches ${flow.sink} (${flow.class})`,
+      severity: flow.severity,
+      confidence: flow.confidence,
+      domain: 'code',
+      category: 'taint-analysis',
+      target: flow.file,
+      line: flow.line,
+      evidence: flow.evidence,
+      verified: false,
+      analysisPath: 'Python standard-library AST data-flow trace; intraprocedural and heuristic.',
+      verification: `Heuristic Python AST trace, not proof: ${flow.trace.join(' → ')}. The analysis does not establish runtime reachability or prove that validation dominates this sink.`,
+      facts: { taintClass: flow.class, interprocedural: false, crossFile: false },
+    });
+  }
+
+  const parserNotes = [...inspectParserCoverage(taintInputs), ...pythonAnalysis.notes];
   for (const flow of analyseTaintProject(taintInputs)) {
     findings.push({
       rule: flow.rule,
