@@ -16,6 +16,7 @@ import { CODE_RULES, type CodeRule } from './rules.js';
 import { analyseLineTaint } from './linetaint.js';
 import { analyseTaintProject } from './taint.js';
 import { contextualizeCodeFindings } from './context.js';
+import { inspectParserCoverage } from './parser-status.js';
 
 export interface CodeScanOptions {
   maxFileBytes: number;
@@ -215,6 +216,7 @@ export async function runCodeScan(
       return;
     }
   });
+  const parserNotes = inspectParserCoverage(taintInputs);
   for (const flow of analyseTaintProject(taintInputs)) {
     findings.push({
       rule: flow.rule,
@@ -367,7 +369,7 @@ export async function runCodeScan(
       manifests: deps.manifests,
       truncated: inventory.truncated,
       suppressed,
-      notes: [...deps.notes, ...(feedback.note ? [feedback.note] : [])],
+      notes: [...deps.notes, ...parserNotes, ...(feedback.note ? [feedback.note] : [])],
     },
   };
 }
