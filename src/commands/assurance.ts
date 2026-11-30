@@ -35,7 +35,7 @@ export async function assuranceCommand(args: string[], ctx: Context): Promise<nu
   const [action, ...rest] = args;
   if (!action)
     throw new UsageError(
-      'Usage: kinga assurance <benchmark [--heldout dataset.json]|corpus|sbom|osv|dns|recon|js|api|api-probe|graphql|git-secrets|fix-preview|compare|compliance|history|rephrase> ...',
+      'Usage: kinga assurance <benchmark|corpus|sbom|osv|dns|recon|js|api|api-probe|graphql|git-secrets|fix-preview|compare|compliance|history|rephrase> ...',
     );
   if (action === 'benchmark') {
     if (rest[0] === '--heldout') {
