@@ -46,9 +46,29 @@ function routeWindows(lines: string[]): Array<{ text: string; decorator: string 
   });
 }
 
-function hasBearerAuthentication(block: string): boolean {
-  return /\bBearer\b|HTTP_AUTHORIZATION|Authorization['"]?\s*\)|headers\s*\[\s*['"]Authorization['"]\s*\]|headers\.get\(\s*['"]Authorization['"]\s*\)|@[\w.]*?(?:bearer_required|token_required|jwt_required|admin_token_required|require_bearer|require_admin_token)\b|(?:verify_bearer_token|require_admin_token)\s*\(/i.test(
-    block,
+function helperEnforcesBearer(project: string, helper: string): boolean {
+  const lines = project.split(/\r?\n/);
+  const definition = new RegExp('^(?:async\\s+)?def\\s+' + helper + '\\b|^function\\s+' + helper + '\\b');
+  const start = lines.findIndex((line) => definition.test(line));
+  if (start < 0) return false;
+  const next = lines.findIndex(
+    (line, index) => index > start && /^(?:async\s+)?def\s+\w+|^class\s+\w+|^function\s+\w+/.test(line),
+  );
+  const body = lines.slice(start, next < 0 ? lines.length : next).join('\n');
+  return /Authorization/i.test(body) && /\bBearer\b/i.test(body);
+}
+
+function hasBearerAuthentication(block: string, project: string): boolean {
+  if (
+    /\bBearer\s+/i.test(block) ||
+    /@[\w.]*?(?:bearer_required|require_bearer)\b|verify_bearer_token\s*\(/i.test(block)
+  )
+    return true;
+  const helperNames = ['require_admin_token', 'admin_token_required', 'token_required', 'jwt_required'];
+  return helperNames.some(
+    (helper) =>
+      new RegExp('@' + helper + '\\b|' + helper + '\\s*\\(', 'i').test(block) &&
+      helperEnforcesBearer(project, helper),
   );
 }
 
@@ -268,16 +288,16 @@ export function contextualizeCodeFindings(
       const routes = projectRoutes;
       const exemptBearer = routes.some(
         (route) =>
-          /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text),
+          /csrf_exempt|csrf\.exempt/.test(route.decorator) && hasBearerAuthentication(route.text, project),
       );
       if (/csrf_exempt|csrf\.exempt/.test(line) && exemptBearer) continue;
 
       if (/WTF_CSRF_ENABLED\s*=\s*False|CSRF_ENABLED\s*=\s*False/.test(line)) {
         const browserMutations = routes.filter(
-          (route) => mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text),
+          (route) => mutatingRoute(route.decorator) && !hasBearerAuthentication(route.text, project),
         ).length;
         const bearerApis = routes.filter(
-          (route) => mutatingRoute(route.decorator) && hasBearerAuthentication(route.text),
+          (route) => mutatingRoute(route.decorator) && hasBearerAuthentication(route.text, project),
         ).length;
         finding.title = 'Global CSRF protection disabled for the application';
         finding.severity = browserMutations > 0 ? 'high' : 'medium';
@@ -290,7 +310,7 @@ export function contextualizeCodeFindings(
           csrfExemptBearerRoutes: routes.filter(
             (route) =>
               /csrf_exempt|csrf\.exempt/.test(route.decorator) &&
-              hasBearerAuthentication(route.text),
+              hasBearerAuthentication(route.text, project),
           ).length,
         };
         finding.verification =
