@@ -968,8 +968,6 @@ class FunctionAnalysis {
         /^(?:DOMPurify\\.sanitize|sanitizeHtml|he\\.encode|_\\.escape)$/.test(callee)
       )
         return emptyTaint();
-      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
-        return union(this.taintForSink(node.left, cls), this.taintForSink(node.right, cls));
       return this.taintOf(node);
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
