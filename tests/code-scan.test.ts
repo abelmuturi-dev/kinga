@@ -113,7 +113,8 @@ describe('code scan', () => {
         'import os',
         'import subprocess',
         'from flask import request',
-        'from markupsafe import Markup, escape',
+        'from markupsafe import Markup',
+        'import markupsafe',
         'def handler():',
         '    value = request.args.get("name")',
         '    query = f"SELECT * FROM users WHERE name = \'{value}\'"',
@@ -121,7 +122,7 @@ describe('code scan', () => {
         '    os.system(value)',
         '    subprocess.run(value, shell=False)',
         '    Markup(value)',
-        '    Markup(escape(value))',
+        '    Markup(markupsafe.escape(value))',
       ].join('\n'),
     );
     const r = await run();
