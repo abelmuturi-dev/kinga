@@ -52,23 +52,36 @@ function parseSuppressions(value: unknown): FindingSuppression[] {
     const { rule, target, line, reason, expires } = item;
     if (typeof rule !== 'string' || !/^[A-Z][A-Z0-9-]{2,}$/.test(rule))
       throw new UserError(where + '.rule must be a rule id.');
-      target.split(/[\\/]/).includes('..')
+    if (
+      typeof target !== 'string' ||
+      target.trim() === '' ||
+      path.isAbsolute(target) ||
+      target.split('/').includes('..') ||
+      target.split(String.fromCharCode(92)).includes('..')
+    )
       throw new UserError(where + '.target must be a safe project-relative path.');
     if (line !== undefined && (!Number.isInteger(line) || (line as number) < 1))
       throw new UserError(where + '.line must be a positive integer.');
-      throw new UserError(where + '.reason must explain the suppression (at least 8 characters).');
+    if (typeof reason !== 'string' || reason.trim().length < 8)
       throw new UserError(where + '.reason must explain the suppression (at least 8 characters).');
     const expiry = typeof expires === 'string' ? expires + 'T00:00:00Z' : '';
     if (
       typeof expires !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(expires) ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(expires) ||
       !Number.isFinite(Date.parse(expiry)) ||
       new Date(expiry).toISOString().slice(0, 10) !== expires
     )
       throw new UserError(where + '.expires must be a valid YYYY-MM-DD date.');
-    return { rule, target, ...(line !== undefined ? { line: line as number } : {}), reason: reason.trim(), expires };
+    return {
+      rule,
+      target,
+      ...(line !== undefined ? { line: line as number } : {}),
+      reason: reason.trim(),
+      expires,
+    };
   });
 }
+
 function parseCustomRule(raw: unknown, i: number): CodeRule {
   const where = `${BRAND.configFile}: customRules[${i}]`;
   if (!isRecord(raw)) throw new UserError(`${where} must be an object.`);
