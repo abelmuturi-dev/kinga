@@ -49,11 +49,7 @@ describe('code finding context', () => {
   });
   it('does not treat a password hash comparison as password storage', () => {
     expect(
-      matches(
-        'CODE-CRY-005',
-        'app.py',
-        'password_hash == hashlib.sha256(password).hexdigest()',
-      ),
+      matches('CODE-CRY-005', 'app.py', 'password_hash == hashlib.sha256(password).hexdigest()'),
     ).toBe(false);
   });
   it('still detects a fast hash applied directly to a password value', () => {
@@ -239,7 +235,9 @@ describe('code finding context', () => {
       ['config.py'],
     );
     expect(result[0]?.severity).toBe('info');
-    expect(result[0]?.facts?.['environmentContext']).toBe('development-only; production override found');
+    expect(result[0]?.facts?.['environmentContext']).toBe(
+      'development-only; production override found',
+    );
   });
 
   it('downgrades development cookie flags only when production overrides them', () => {
@@ -265,25 +263,14 @@ describe('code finding context', () => {
       'except FileNotFoundError:',
       '    pass',
     ].join('\n');
-    const ignored = contextualizeCodeFindings(
-      [],
-      new Map([['cleanup.py', cleanup]]),
-      ['cleanup.py'],
-    );
+    const ignored = contextualizeCodeFindings([], new Map([['cleanup.py', cleanup]]), [
+      'cleanup.py',
+    ]);
     expect(ignored[0]?.severity).toBe('info');
     expect(ignored[0]?.title).toContain('cleanup path');
 
-    const broad = [
-      'try:',
-      '    authenticate_user()',
-      'except Exception:',
-      '    pass',
-    ].join('\n');
-    const reviewed = contextualizeCodeFindings(
-      [],
-      new Map([['auth.py', broad]]),
-      ['auth.py'],
-    );
+    const broad = ['try:', '    authenticate_user()', 'except Exception:', '    pass'].join('\n');
+    const reviewed = contextualizeCodeFindings([], new Map([['auth.py', broad]]), ['auth.py']);
     expect(reviewed[0]?.severity).toBe('low');
     expect(reviewed[0]?.verification).toContain('authentication');
   });
