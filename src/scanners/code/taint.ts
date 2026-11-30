@@ -977,8 +977,8 @@ class FunctionAnalysis {
   }
 
   private isTrustedHtmlSanitizer(node: ts.CallExpression): boolean {
-    const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
-    return /^(?:DOMPurify\\.sanitize|he\\.encode|_\\.escape)$/.test(callee);
+    const callee = node.expression.getText(this.source).replace(/\s+/g, '');
+    return /^(?:DOMPurify\.sanitize|he\.encode|_\.escape)$/.test(callee);
   }
 
   /** Apply only sanitizers whose contract matches the sink context being inspected. */
