@@ -122,7 +122,7 @@ describe('code scan', () => {
         '    subprocess.run(value, shell=False)',
         '    Markup(value)',
         '    Markup(escape(value))',
-      ].join('\\n'),
+      ].join('\n'),
     );
     const r = await run();
     const flows = r.findings.filter(
@@ -224,7 +224,7 @@ describe('code scan', () => {
   });
 
   it('supports reasoned suppressions with expiry dates', async () => {
-    await put('src/a.js', "const h = crypto.createHash('md5');\\n");
+    await put('src/a.js', "const h = crypto.createHash('md5');\n");
     const active = await run({
       ...EMPTY_CONFIG,
       suppressions: [
@@ -262,7 +262,7 @@ describe('code scan', () => {
   });
 
   it('loads reviewer feedback and displays it without claiming scanner verification', async () => {
-    await put('src/a.js', `db.query('SELECT * FROM users WHERE id = ' + req.query.id);\\n`);
+    await put('src/a.js', `db.query('SELECT * FROM users WHERE id = ' + req.query.id);\n`);
     await put(
       '.kinga/feedback.json',
       JSON.stringify({
@@ -293,7 +293,7 @@ describe('code scan', () => {
   });
 
   it('reports incomplete TypeScript parser coverage in project notes', async () => {
-    await put('src/broken.ts', 'const value: = SECRET_VALUE;\\n');
+    await put('src/broken.ts', 'const value: = SECRET_VALUE;\n');
     const result = await run();
     const summary = result.targets.find((target) => target.kind === 'project');
     expect(summary?.kind === 'project' && summary.notes.join(' ')).toContain(
