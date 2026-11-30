@@ -66,9 +66,9 @@ function redirectGuarded(lines: string[], sinkLine: number): boolean {
 }
 
 function hasProductionCookieOverride(project: string, key: string): boolean {
-  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\function isDevelopmentOnlyDebug(source: string, project: string): boolean {');
-  return new RegExp('class\\\\s+ProductionConfig\\\\b[\\\\s\\\\S]{0,1600}?' + escaped + '\\\\s*=\\\\s*True').test(project) &&
-    /from_object\\\\s*\\\\([^)]*ProductionConfig|FLASK_CONFIG[^\\\\n]*production/i.test(project);
+  const production = project.match(/class\\s+ProductionConfig\\b[\\s\\S]{0,1600}/)?.[0] ?? '';
+  return new RegExp('\\\\b' + key + '\\\\s*=\\\\s*True').test(production) &&
+    /from_object\\s*\\([^)]*ProductionConfig|FLASK_CONFIG[^\\n]*production/i.test(project);
 }
 
 function isDevelopmentOnlyDebug(source: string, project: string): boolean {
@@ -107,7 +107,8 @@ export function contextualizeCodeFindings(
       let next = i + 1;
       while (next < lines.length && /^\\s*(?:#.*)?$/.test(lines[next] ?? '')) next++;
       const candidate = lines[next] ?? '';
-      if (!/^\\s*pass\\s*(?:#.*)?$/.test(candidate) || candidate.match(/^\\s*/)?.[0].length! <= match[1]!.length) continue;
+      const indent = candidate.match(/^\\s*/)?.[0].length ?? 0;
+      if (!/^\\s*pass\\s*(?:#.*)?$/.test(candidate) || indent <= (match[1]?.length ?? 0)) continue;
       if (augmented.some((finding) => finding.rule === 'CODE-ERR-001' && finding.target === file && finding.line === i + 1)) continue;
       augmented.push({
         rule: 'CODE-ERR-001',
