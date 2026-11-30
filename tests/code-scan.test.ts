@@ -149,7 +149,6 @@ describe('code scan', () => {
     );
   });
 
-
   it('flags Python exec() but skips test files', async () => {
     await put('a.py', 'exec(code_from_user)\n');
     await put('tests/test_a.py', 'exec(code_from_user)\n');
