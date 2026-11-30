@@ -187,7 +187,9 @@ function hasProductionCookieOverride(project: string, key: string): boolean {
   const production = project.match(/class\s+ProductionConfig\b[\s\S]{0,1600}/)?.[0] ?? '';
   return (
     new RegExp('\\b' + key + '\\s*=\\s*True').test(production) &&
-    /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production['"]\]|FLASK_CONFIG[^\n]*production/i.test(project)
+    /from_object\s*\([^)]*ProductionConfig|config\[['"][^'"]*production['"]\]|FLASK_CONFIG[^\n]*production/i.test(
+      project,
+    )
   );
 }
 
