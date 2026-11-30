@@ -34,7 +34,55 @@ async function loadRule(pattern: string, files?: string) {
   return config.customRules[0]!;
 }
 
+async function loadSuppression(suppression: unknown) {
+  const file = path.join(dir, 'kinga.config.json');
+  await writeFile(file, JSON.stringify({ suppressions: [suppression] }));
+  return loadConfig(file, []);
+}
+
 describe('custom rule configuration regex safety', () => {
+  it('accepts a reasoned suppression with an exact relative path and expiry', async () => {
+    const config = await loadSuppression({
+      rule: 'CODE-XSS-001',
+      target: 'src/templates/profile.js',
+      line: 42,
+      reason: 'Output is escaped by a verified template helper',
+      expires: '2027-03-31',
+    });
+    expect(config.suppressions).toHaveLength(1);
+    expect(config.suppressions[0]?.line).toBe(42);
+  });
+
+  it('rejects expired-date syntax that is not a real calendar date', async () => {
+    await expect(
+      loadSuppression({
+        rule: 'CODE-XSS-001',
+        target: 'src/profile.js',
+        reason: 'Reviewed and accepted false positive',
+        expires: '2027-02-31',
+      }),
+    ).rejects.toThrow(/valid YYYY-MM-DD/);
+  });
+
+  it('rejects traversal paths and missing suppression reasons', async () => {
+    await expect(
+      loadSuppression({
+        rule: 'CODE-XSS-001',
+        target: '../outside.js',
+        reason: 'Reviewed false positive',
+        expires: '2027-03-31',
+      }),
+    ).rejects.toThrow(/safe project-relative path/);
+    await expect(
+      loadSuppression({
+        rule: 'CODE-XSS-001',
+        target: 'src/profile.js',
+        reason: 'No',
+        expires: '2027-03-31',
+      }),
+    ).rejects.toThrow(/at least 8 characters/);
+  });
+
   it('compiles both the finding pattern and file selector with the safe engine', async () => {
     const rule = await loadRule('^(a+)+$', '\\.(?:js|ts)$');
     expect(rule.pattern.test('aaaa')).toBe(true);
