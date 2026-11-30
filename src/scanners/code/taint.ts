@@ -987,12 +987,7 @@ class FunctionAnalysis {
     if (!raw) return emptyTaint();
     const node = unwrap(raw);
     if (ts.isCallExpression(node)) {
-      const callee = node.expression.getText(this.source).replace(/\s+/g, '');
-      if (
-        cls === 'xss' &&
-        /^(?:DOMPurify\.sanitize|he\.encode|_\.escape)$/.test(callee)
-      )
-        return emptyTaint();
+      if (cls === 'xss' && this.isTrustedHtmlSanitizer(node)) return emptyTaint();
       return this.taintOf(node);
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
@@ -1018,8 +1013,7 @@ class FunctionAnalysis {
   private callTaint(node: ts.CallExpression): Taint {
     const { name, receiver } = calleeInfo(node);
     if (SANITIZER_CALLS.has(name)) return emptyTaint();
-    const callee = node.expression.getText(this.source).replace(/\s+/g, '');
-    if (/^(?:DOMPurify\.sanitize|sanitizeHtml|he\.encode|_\.escape)$/.test(callee))
+    if (this.isTrustedHtmlSanitizer(node))
       return markSafe(union(...node.arguments.map((argument) => this.taintOf(argument))), 'xss');
     const target = this.callTargetFn(node);
     if (target) {
