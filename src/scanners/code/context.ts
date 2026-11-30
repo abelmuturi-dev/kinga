@@ -59,39 +59,46 @@ function mutatingRoute(decorator: string): boolean {
 }
 
 function isSafeEscaper(line: string, source: string): boolean {
+  if (/DOMPurify\.sanitize\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(line))
+    return true;
   if (
-    /DOMPurify\.sanitize\s*\(|sanitizeHtml\s*\(|escapeHtml\s*\(|html\.escape\s*\(|markupsafe\.escape\s*\(/i.test(
-      line,
-    )
+    /import\s+\{\s*escape\s+as\s+\w+\s*\}\s+from\s+['"]escape-html['"]/i.test(source) &&
+    /(?:\bescape\b|\besc\b)\s*\(/i.test(line)
+  )
+    return true;
+  if (
+    /import\s+(?:\{\s*)?sanitizeHtml(?:\s*\})?\s+from\s+['"]sanitize-html['"]/i.test(source) &&
+    /\bsanitizeHtml\s*\(/i.test(line)
   )
     return true;
   const aliases = [
     ...source.matchAll(/import\s+\{\s*escape\s+as\s+(\w+)\s*\}\s+from\s+['"]escape-html['"]/g),
   ].map((m) => m[1]);
-  const pyAlias = source.match(/from\s+markupsafe\s+import\s+escape\s+as\s+(\w+)/)?.[1];
+  const pyAlias = source.match(/from\s+(?:markupsafe|html)\s+import\s+escape\s+as\s+(\w+)/)?.[1];
   const names = [...aliases, ...(pyAlias ? [pyAlias] : []), 'escape'];
   if (
     names.some((name) => new RegExp('\\b' + name + '\\s*\\(').test(line)) &&
-    /(?:markupsafe|escape-html|from\s+html\s+import\s+escape)/i.test(source)
+    /(?:markupsafe|from\s+html\s+import\s+escape)/i.test(source)
   )
     return true;
-  const helper = line.match(/\b(esc|escape|escapeHTML)\s*\(/i)?.[1];
+
+  const helper = line.match(/\b(esc|escape|escapeHTML|escapeHtml)\s*\(/i)?.[1];
   if (!helper) return false;
-  const declaration = source.match(
+  const functionBody = source.match(
+    new RegExp('function\\s+' + helper + '\\s*\\([^)]*\\)\\s*\\{([^}]*)\\}', 'i'),
+  )?.[1];
+  const arrowBody = source.match(
     new RegExp(
-      '(?:function\\s+' +
-        helper +
-        '\\s*\\([^)]*\\)|(?:const|let|var)\\s+' +
-        helper +
-        '\\s*=)[\\s\\S]{0,600}',
+      '(?:const|let|var)\\s+' + helper + '\\s*=\\s*(?:\\([^)]*\\)|[\\w$]+)\\s*=>\\s*([^;\\n]+)',
       'i',
     ),
-  )?.[0];
-  return Boolean(
-    declaration &&
-      /(?:markupsafe\.escape|html\.escape|DOMPurify\.sanitize|sanitizeHtml|escapeHtml)\s*\(/i.test(
-        declaration,
-      ),
+  )?.[1];
+  const pythonBody = source.match(
+    new RegExp('def\\s+' + helper + '\\s*\\([^)]*\\)\\s*:\\s*\\n\\s+([^\\n]+)', 'i'),
+  )?.[1];
+  const body = functionBody ?? arrowBody ?? pythonBody ?? '';
+  return /(?:markupsafe\.escape|html\.escape|DOMPurify\.sanitize|sanitizeHtml|escapeHtml)\s*\(/i.test(
+    body,
   );
 }
 
