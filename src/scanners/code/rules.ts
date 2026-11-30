@@ -574,7 +574,7 @@ export const CODE_RULES: CodeRule[] = [
     domain: 'code',
     category: 'error-handling',
     pattern:
-      /(?:catch\s*(?:\([^)]*\))?\s*\{\s*\}|\bexcept\b[^:\n]*:\s*pass\b|^\s*except\s*:|rescue\s*(?:=>\s*\w+)?\s*$\s*end)/,
+      /(?:catch\s*(?:\([^)]*\))?\s*\{\s*\}|\bexcept\b[^:\n]*:\s*pass\b|rescue\s*(?:=>\s*\w+)?\s*$\s*end)/,
     appliesTo: (p) => JS(p) || PY(p) || JAVA(p) || CS(p) || PHP(p),
   },
   {
