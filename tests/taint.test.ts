@@ -53,13 +53,13 @@ describe('AST taint analysis', () => {
 
   it('recognises HTML sanitizers only in the HTML sink context', () => {
     const safeHtml = analyseTaint(
-      'const value = req.query.name;\\nelement.innerHTML = DOMPurify.sanitize(value);',
+      'const value = req.query.name;\nelement.innerHTML = DOMPurify.sanitize(value);',
       'sample.ts',
     );
     expect(safeHtml.some((flow) => flow.class === 'xss')).toBe(false);
 
     const wrongContext = analyseTaint(
-      'const value = req.query.name;\\ndb.query(DOMPurify.sanitize(value));',
+      'const value = req.query.name;\ndb.query(DOMPurify.sanitize(value));',
       'sample.ts',
     );
     expect(wrongContext.some((flow) => flow.class === 'sql')).toBe(true);
