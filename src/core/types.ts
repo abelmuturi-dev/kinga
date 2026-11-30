@@ -57,6 +57,12 @@ export interface Advice {
 }
 
 /** What a scanner emits. The engine adds ids, standards mapping, risk score and advice. */
+export interface FindingFeedback {
+  status: 'confirmed' | 'not-exploitable' | 'fixed';
+  reason: string;
+  updatedAt: string;
+}
+
 export interface RawFinding {
   /** Rule id, for example `WEB-HDR-001` or `CODE-INJ-003`. */
   rule: string;
@@ -79,6 +85,8 @@ export interface RawFinding {
   analysisPath?: string;
   /** Redacted source lines around the sink or matched line. */
   sourceContext?: { startLine: number; endLine: number; lines: string[] };
+  /** Human review state recorded by `kinga feedback`; not a scanner verification claim. */
+  feedback?: FindingFeedback;
   tags?: string[];
   /** Extra structured facts other engine stages can use (never shown verbatim). */
   facts?: Record<string, string | number | boolean>;
