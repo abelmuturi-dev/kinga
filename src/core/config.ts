@@ -8,11 +8,22 @@ import type { CodeRule } from '../scanners/code/rules.js';
 import { anyCode } from '../scanners/code/rules.js';
 import { isSeverity, type Severity } from './types.js';
 
+export interface FindingSuppression {
+  rule: string;
+  target: string;
+  line?: number;
+  reason: string;
+  /** Inclusive YYYY-MM-DD expiry date. */
+  expires: string;
+}
+
 export interface KingaConfig {
   /** Rule ids never reported (for example `WEB-HDR-004`). */
   ignoreRules: string[];
   /** Project-relative path prefixes or `*` globs skipped in findings. */
   ignorePaths: string[];
+  /** Exact, time-limited finding suppressions with an auditable reason. */
+  suppressions: FindingSuppression[];
   failOn?: Severity;
   /** Extra advisories JSON file, relative to the config file. */
   advisoriesFile?: string;
@@ -22,7 +33,7 @@ export interface KingaConfig {
   source?: string;
 }
 
-export const EMPTY_CONFIG: KingaConfig = { ignoreRules: [], ignorePaths: [], customRules: [] };
+export const EMPTY_CONFIG: KingaConfig = { ignoreRules: [], ignorePaths: [], suppressions: [], customRules: [] };
 
 function strings(value: unknown, name: string): string[] {
   if (value === undefined) return [];
@@ -31,6 +42,28 @@ function strings(value: unknown, name: string): string[] {
   return value as string[];
 }
 
+function parseSuppressions(value: unknown): FindingSuppression[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value))
+    throw new UserError(BRAND.configFile + ': "suppressions" must be an array of objects.');
+  return value.map((item, i) => {
+    const where = BRAND.configFile + ': suppressions[' + i + ']';
+    if (!isRecord(item)) throw new UserError(where + ' must be an object.');
+    const { rule, target, line, reason, expires } = item;
+    if (typeof rule !== 'string' || !/^[A-Z][A-Z0-9-]{2,}$/.test(rule))
+      throw new UserError(where + '.rule must be a rule id.');
+    if (typeof target !== 'string' || target.trim() === '' || path.isAbsolute(target) || target.split(/[\\\\/]/).includes('..'))
+      throw new UserError(where + '.target must be a safe project-relative path.');
+    if (line !== undefined && (!Number.isInteger(line) || (line as number) < 1))
+      throw new UserError(where + '.line must be a positive integer.');
+    if (typeof reason !== 'string' || reason.trim().length < 8)
+      throw new UserError(where + '.reason must explain the suppression (at least 8 characters).');
+    const expiry = typeof expires === 'string' ? expires + 'T00:00:00Z' : '';
+    if (typeof expires !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(expires) || !Number.isFinite(Date.parse(expiry)) || new Date(expiry).toISOString().slice(0, 10) !== expires)
+      throw new UserError(where + '.expires must be a valid YYYY-MM-DD date.');
+    return { rule, target, ...(line !== undefined ? { line: line as number } : {}), reason: reason.trim(), expires };
+  });
+}
 function parseCustomRule(raw: unknown, i: number): CodeRule {
   const where = `${BRAND.configFile}: customRules[${i}]`;
   if (!isRecord(raw)) throw new UserError(`${where} must be an object.`);
@@ -114,6 +147,7 @@ export async function loadConfig(
     return {
       ignoreRules: strings(json['ignoreRules'], 'ignoreRules'),
       ignorePaths: strings(json['ignorePaths'], 'ignorePaths'),
+      suppressions: parseSuppressions(json['suppressions']),
       ...(failOn ? { failOn: failOn as Severity } : {}),
       ...(typeof advisories === 'string' ? { advisoriesFile: path.resolve(dir, advisories) } : {}),
       ...(typeof baseline === 'string' ? { baseline: path.resolve(dir, baseline) } : {}),
@@ -156,6 +190,7 @@ export const DEFAULT_CONFIG_TEXT = `{
   "failOn": "high",
   "ignoreRules": [],
   "ignorePaths": ["vendor/", "**/*.generated.*"],
+  "suppressions": [],
   "baseline": ".kinga/baseline.json",
   "customRules": [
     {
