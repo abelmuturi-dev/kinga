@@ -275,6 +275,8 @@ interface Origin {
   hops: string[];
   uncertain: boolean;
   crossFile: boolean;
+  /** Sink contexts neutralised by a recognised, context-specific encoder. */
+  safeFor?: TaintClass[];
 }
 type Taint = Map<string, Origin>;
 
@@ -320,7 +322,17 @@ const emptyTaint = (): Taint => new Map();
 
 function union(...sets: Array<Taint | undefined>): Taint {
   const out: Taint = new Map();
-  for (const set of sets) if (set) for (const [k, v] of set) if (!out.has(k)) out.set(k, v);
+  for (const set of sets) {
+    if (!set) continue;
+    for (const [k, v] of set) {
+      const previous = out.get(k);
+      if (!previous) out.set(k, v);
+      else if (previous.safeFor || v.safeFor) {
+        const safeFor = (previous.safeFor ?? []).filter((item) => (v.safeFor ?? []).includes(item));
+        out.set(k, { ...previous, ...(safeFor.length ? { safeFor } : { safeFor: undefined }) });
+      }
+    }
+  }
   return out;
 }
 
@@ -328,6 +340,12 @@ function withHop(taint: Taint, hop: string, crossFile = false): Taint {
   const out: Taint = new Map();
   for (const [k, v] of taint)
     out.set(k, { ...v, hops: [...v.hops, hop].slice(-6), crossFile: v.crossFile || crossFile });
+  return out;
+}
+
+function markSafe(taint: Taint, cls: TaintClass): Taint {
+  const out: Taint = new Map();
+  for (const [k, v] of taint) out.set(k, { ...v, safeFor: [...new Set([...(v.safeFor ?? []), cls])] });
   return out;
 }
 
@@ -985,12 +1003,16 @@ class FunctionAnalysis {
           return undefined;
         }),
       );
-    return this.taintOf(node);
+    const taint = this.taintOf(node);
+    return new Map([...taint].filter(([, origin]) => !origin.safeFor?.includes(cls)));
   }
 
   private callTaint(node: ts.CallExpression): Taint {
     const { name, receiver } = calleeInfo(node);
     if (SANITIZER_CALLS.has(name)) return emptyTaint();
+    const callee = node.expression.getText(this.source).replace(/\\s+/g, '');
+    if (/^(?:DOMPurify\\.sanitize|sanitizeHtml|he\\.encode|_\\.escape)$/.test(callee))
+      return markSafe(union(...node.arguments.map((argument) => this.taintOf(argument))), 'xss');
     const target = this.callTargetFn(node);
     if (target) {
       const summary = this.project.summaries.get(target.fn.id);
