@@ -5,7 +5,9 @@ import type { EvidenceLevel, RawFinding } from './types.js';
  * Runtime-observed means a fact was observed on the tested target; it is not a
  * claim that a vulnerability was exploited.
  */
-export function evidenceLevelOf(finding: Pick<RawFinding, 'verified' | 'analysisPath'>): EvidenceLevel {
+export function evidenceLevelOf(
+  finding: Pick<RawFinding, 'verified' | 'analysisPath'>,
+): EvidenceLevel {
   if (finding.verified) return 'runtime-observed';
   const path = finding.analysisPath ?? '';
   if (/TypeScript AST taint trace/i.test(path)) return 'ast-flow';
