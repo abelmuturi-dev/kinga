@@ -221,6 +221,7 @@ export function contextualizeCodeFindings(
         finding.severity = 'info';
         finding.confidence = 'low';
         finding.title = 'Cookie security flag disabled in development configuration only';
+        finding.evidence += ' A ProductionConfig override enables this flag and the project contains a production config selection path.';
         finding.verification =
           'A ProductionConfig override enables this cookie flag and the project appears to select it for production. Confirm the deployed app actually loads that class and inspect the live Set-Cookie header.';
       }
@@ -230,6 +231,7 @@ export function contextualizeCodeFindings(
       finding.severity = 'info';
       finding.confidence = 'low';
       finding.title = 'Debug mode enabled in development configuration only';
+      finding.evidence += ' DevelopmentConfig.DEBUG=True; ProductionConfig.DEBUG=False; production selection reference found.';
       finding.verification =
         'A separate ProductionConfig sets DEBUG=False and the project appears to select it for production. Kinga cannot inspect deployed environment variables or Render settings; verify the production config is actually selected at runtime.';
       finding.facts = { ...finding.facts, environmentContext: 'development-only; production override found' };
@@ -239,6 +241,7 @@ export function contextualizeCodeFindings(
       finding.severity = 'info';
       finding.confidence = 'high';
       finding.title = 'Service binds to all interfaces (expected for Render web services)';
+      finding.evidence += ' Render deployment marker found in project configuration or source.';
       finding.verification =
         'Render deployment indicators were found. Binding to 0.0.0.0 is normally required for a Render web service; verify the service type, exposed ports and platform access controls rather than changing it to loopback.';
       finding.facts = { ...finding.facts, deploymentPlatform: 'Render' };
