@@ -67,7 +67,7 @@ function parseSuppressions(value: unknown): FindingSuppression[] {
     const expiry = typeof expires === 'string' ? expires + 'T00:00:00Z' : '';
     if (
       typeof expires !== 'string' ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(expires) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(expires) ||
       !Number.isFinite(Date.parse(expiry)) ||
       new Date(expiry).toISOString().slice(0, 10) !== expires
     )
