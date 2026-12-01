@@ -159,9 +159,9 @@ describe('code scan', () => {
     );
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-002')).toBe(true);
     expect(flows.some((finding) => finding.rule === 'CODE-TAINT-003')).toBe(true);
-    expect(flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST'))).toBe(
-      true,
-    );
+    expect(
+      flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST')),
+    ).toBe(true);
   });
 
   it('reports incomplete Python parser coverage instead of claiming a complete analysis', async () => {
