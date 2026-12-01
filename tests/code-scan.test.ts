@@ -151,7 +151,7 @@ describe('code scan', () => {
         'def search(name: str = Query(...)):',
         '    cursor.execute("SELECT * FROM users WHERE name = \'" + name + "\'")',
         '    return mark_safe(name)',
-      ].join('\\n'),
+      ].join('\n'),
     );
     const r = await run();
     const flows = r.findings.filter(
