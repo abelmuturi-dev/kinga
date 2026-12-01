@@ -27,13 +27,13 @@ paths, SSRF, redirects, NoSQL filters).
 - Sanitizers are sink-specific: JavaScript/TypeScript tracks recognised HTML encoders (`DOMPurify.sanitize`, `he.encode`, `_.escape`) through local aliases and trusts them only at HTML sinks; Python recognises `html.escape`/`markupsafe.escape` only for HTML sinks, `shlex.quote` only for shell sinks, and `secure_filename` only for path sinks. Shell quoting is never treated as HTML or SQL escaping. A conditional path that can reintroduce the raw value remains tainted. Numeric coercions are treated as scalar
   conversions. An arbitrary tagged template is
   not assumed to parameterise SQL; only the explicit `Prisma.sql` tag is currently trusted.
-- PHP/Python validation checks are not assumed to protect a later sink because this pass cannot
+- Python validation checks are not assumed to protect a later sink because this pass cannot
   prove that the check dominates the use or validates the same value. Upload checks are likewise
   reported as review candidates rather than suppressed by an unrelated validation call.
 
 Limits: results are heuristic and are reported as "possible", never as proven exploitable. There is
 no path sensitivity (a validation branch is not understood), sources are recognised by framework
-naming convention, dynamic dispatch is not resolved, and the line-oriented PHP/Python/Java/Go/C#/Ruby
+naming convention, dynamic dispatch is not resolved, and the line-oriented PHP/Java/Go/C#/Ruby
 flows do not cross files. Java/Go/C#/Ruby coverage is narrow and should not be read as comprehensive
 framework support. Runtime-only behavior, authorization, business logic, race conditions and protocol
 issues need dynamic testing and manual review. For MongoDB filter analysis, a rejecting `typeof value !== 'string'` guard is treated as a scalar check only when the invalid branch exits before the sink; a check that merely sends an error response without returning is not treated as sanitization.
