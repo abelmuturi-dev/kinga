@@ -93,9 +93,9 @@ const CLASS_META: Record<
 const SOURCE =
   /(?:\breq\.(?:body|query|params|headers|cookies|files?|signedCookies)\b|\brequest\.(?:args|form|values|json|GET|POST|data|query_params|body|query|params|headers)\b|\bctx\.(?:query|params|request\.(?:body|query))\b|\$_(?:GET|POST|REQUEST|COOKIE|FILES)|\bprocess\.argv\b|\bsearchParams\b|\blocation\.(?:search|hash|href)\b|\bdocument\.(?:cookie|referrer|URL)\b|\bqueryParams\b|\bparamMap\b|\bevent\.(?:queryStringParameters|pathParameters|body)\b)/;
 const SOURCE_CALL = new RegExp(
-  String.raw`\\b(?:req|request)\\.(?:get|header|param)\\s*\\(` +
-    String.raw`|\\.(?:getParam|getQuery)\\s*\\(` +
-    String.raw`|\\b(?:c|ctx)\\.req\\.(?:query|param|json|header|text|parseBody)\\s*\\(`,
+  String.raw`\b(?:req|request)\.(?:get|header|param)\s*\(` +
+    String.raw`|\.(?:getParam|getQuery)\s*\(` +
+    String.raw`|\b(?:c|ctx)\.req\.(?:query|param|json|header|text|parseBody)\s*\(`,
 );
 
 const SANITIZER_CALLS = new Set([
