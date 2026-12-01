@@ -145,10 +145,11 @@ describe('code scan', () => {
       'src/api.py',
       [
         'from fastapi import FastAPI, Query',
+        'from typing import Annotated',
         'from django.utils.safestring import mark_safe',
         'app = FastAPI()',
         '@app.get("/search")',
-        'def search(name: str = Query(...)):',
+        'def search(name: Annotated[str, Query()]):'
         '    cursor.execute("SELECT * FROM users WHERE name = \'" + name + "\'")',
         '    return mark_safe(name)',
       ].join('\n'),
