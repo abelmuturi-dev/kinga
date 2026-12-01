@@ -140,6 +140,30 @@ describe('code scan', () => {
     ).toBe(true);
   });
 
+  it('recognises FastAPI parameter sources and Django raw SQL and mark_safe sinks', async () => {
+    await put(
+      'src/api.py',
+      [
+        'from fastapi import FastAPI, Query',
+        'from django.utils.safestring import mark_safe',
+        'app = FastAPI()',
+        '@app.get("/search")',
+        'def search(name: str = Query(...)):',
+        '    cursor.execute("SELECT * FROM users WHERE name = \'" + name + "\'")',
+        '    return mark_safe(name)',
+      ].join('\\n'),
+    );
+    const r = await run();
+    const flows = r.findings.filter(
+      (finding) => finding.target === 'src/api.py' && finding.category === 'taint-analysis',
+    );
+    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-002')).toBe(true);
+    expect(flows.some((finding) => finding.rule === 'CODE-TAINT-003')).toBe(true);
+    expect(flows.every((finding) => finding.analysisPath?.includes('Python standard-library AST'))).toBe(
+      true,
+    );
+  });
+
   it('reports incomplete Python parser coverage instead of claiming a complete analysis', async () => {
     await put('src/broken.py', 'def handler(:\n    pass\n');
     const r = await run();
