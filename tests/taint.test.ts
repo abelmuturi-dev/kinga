@@ -94,13 +94,13 @@ describe('AST taint analysis', () => {
 
   it('recognises Hono request accessors as taint sources', () => {
     const sql = analyseTaint(
-      'const name = c.req.query("name");\\ndb.query("SELECT * FROM users WHERE name = " + name);',
+      'const name = c.req.query("name");\ndb.query("SELECT * FROM users WHERE name = " + name);',
       'routes/hono.ts',
     );
     expect(sql.some((flow) => flow.class === 'sql')).toBe(true);
 
     const redirect = analyseTaint(
-      'const next = c.req.param("next");\\nres.redirect(next);',
+      'const next = c.req.param("next");\nres.redirect(next);',
       'routes/hono.ts',
     );
     expect(redirect.some((flow) => flow.class === 'redirect')).toBe(true);
@@ -108,7 +108,7 @@ describe('AST taint analysis', () => {
 
   it('does not treat URL encoding as HTML sanitization', () => {
     const flows = analyseTaint(
-      'const value = req.query.name;\\nelement.innerHTML = encodeURIComponent(value);',
+      'const value = req.query.name;\nelement.innerHTML = encodeURIComponent(value);',
       'sample.ts',
     );
     expect(flows.some((flow) => flow.class === 'xss')).toBe(true);
